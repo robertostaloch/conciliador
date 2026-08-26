@@ -430,19 +430,35 @@
     if(!text || !text.trim()){ showMsg('msgLanc','Cole o TXT ou selecione um arquivo antes de carregar.','err'); return; }
     const delim = detectDelimiter(text);
     const rows = parseDelimited(text, delim);
-    if(rows.length < 2){ showMsg('msgLanc','Não foi possível identificar linhas de dados (verifique se há cabeçalho + lançamentos).','err'); return; }
+    if(rows.length < 1){ showMsg('msgLanc','Não foi possível identificar linhas de dados.','err'); return; }
+
+    // Se alguma célula da 1ª linha já parece uma data (dd/mm/aaaa), essa linha já é um
+    // lançamento de verdade, não cabeçalho — nesse caso não descartamos ela.
+    const dateCellPat = /^\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4}$/;
+    const firstLooksLikeData = rows[0].some(c => dateCellPat.test((c||'').toString().trim()));
+    let header, dataRows;
+    if(firstLooksLikeData){
+      header = rows[0].map((_,i)=>'Coluna '+(i+1));
+      dataRows = rows;
+    } else {
+      header = rows[0];
+      dataRows = rows.slice(1);
+    }
+    if(dataRows.length < 1){ showMsg('msgLanc','Não foi possível identificar linhas de lançamento.','err'); return; }
+
     state.lanc.delim = delim;
-    state.lanc.header = rows[0];
-    state.lanc.rows = rows.slice(1);
+    state.lanc.header = header;
+    state.lanc.rows = dataRows;
     state.lanc.mapping = {
-      data:     guessCol(rows[0], ['DATA']),
-      debito:   guessCol(rows[0], ['DEBITO','DEBIT']),
-      credito:  guessCol(rows[0], ['CREDITO','CREDIT']),
-      valor:    guessCol(rows[0], ['VALOR']),
-      historico:guessCol(rows[0], ['HISTORICO','HIST']),
-      cnpj:     guessCol(rows[0], ['CNPJ','CPF'])
+      data:     guessCol(header, ['DATA']),
+      debito:   guessCol(header, ['DEBITO','DEBIT']),
+      credito:  guessCol(header, ['CREDITO','CREDIT']),
+      valor:    guessCol(header, ['VALOR']),
+      historico:guessCol(header, ['HISTORICO','HIST']),
+      cnpj:     guessCol(header, ['CNPJ','CPF'])
     };
-    showMsg('msgLanc', `${state.lanc.rows.length} lançamentos carregados. Confira o mapeamento de colunas abaixo.`, 'ok');
+    const avisoSemCabecalho = firstLooksLikeData ? ' Não encontrei linha de cabeçalho no arquivo — mapeie as colunas manualmente abaixo.' : '';
+    showMsg('msgLanc', `${state.lanc.rows.length} lançamentos carregados.${avisoSemCabecalho} Confira o mapeamento de colunas abaixo.`, 'ok');
     renderLancMapping();
     renderPreview('lancPreviewWrap','lancPreviewTable', state.lanc.header, state.lanc.rows);
     updateProcessButton();
