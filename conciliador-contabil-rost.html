@@ -1,0 +1,1287 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Conciliador Contábil · RO.ST Contadores</title>
+<style>
+  :root{
+    --navy:#223242;
+    --navy-2:#2c4257;
+    --blue:#4170B8;
+    --blue-dk:#345a94;
+    --bg:#F5F7FA;
+    --card:#FFFFFF;
+    --border:#E1E6EE;
+    --text:#1B2430;
+    --muted:#6B7686;
+    --mono:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    --ok:#1F8F5F; --ok-bg:#E7F6EE;
+    --warn:#B5790C; --warn-bg:#FCF1DC;
+    --bad:#B23A3A; --bad-bg:#FBEBEB;
+    --mem:#345a94; --mem-bg:#E8EEF7;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:var(--sans);background:var(--bg);color:var(--text);line-height:1.5;}
+  .topbar{background:linear-gradient(135deg,var(--navy),var(--navy-2));color:#fff;padding:22px 28px;display:flex;align-items:center;gap:16px;}
+  .wordmark{font-weight:800;font-size:20px;letter-spacing:0.5px;}
+  .wordmark span{color:#9FC0E8;}
+  .topbar h1{font-size:16px;font-weight:600;margin:0;opacity:0.92;border-left:1px solid rgba(255,255,255,0.25);padding-left:16px;}
+  .wrap{max-width:1080px;margin:0 auto;padding:28px 20px 80px;}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:22px 24px;margin-bottom:18px;}
+  .card h2{font-size:15px;margin:0 0 4px;display:flex;align-items:center;gap:10px;}
+  .step-num{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--blue);color:#fff;font-size:12px;font-weight:700;flex-shrink:0;}
+  .card .hint{color:var(--muted);font-size:13px;margin:0 0 16px 32px;}
+  .row{display:flex;gap:14px;flex-wrap:wrap;margin-left:32px;}
+  label{font-size:12.5px;font-weight:600;color:var(--muted);display:block;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.3px;}
+  input[type=text],input[type=file],textarea,select{
+    width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:7px;
+    font-family:var(--sans);font-size:13.5px;background:#fff;color:var(--text);
+  }
+  input[type=text]:focus,textarea:focus,select:focus{outline:2px solid var(--blue);outline-offset:1px;border-color:var(--blue);}
+  textarea{font-family:var(--mono);font-size:12px;min-height:110px;resize:vertical;}
+  .code-input{width:160px;font-family:var(--mono);font-weight:700;}
+  .field{margin-bottom:0;}
+  .btn{appearance:none;border:none;border-radius:7px;padding:10px 18px;font-size:13.5px;font-weight:600;cursor:pointer;font-family:var(--sans);}
+  .btn-primary{background:var(--blue);color:#fff;}
+  .btn-primary:hover{background:var(--blue-dk);}
+  .btn-primary:disabled{background:#B7C6DC;cursor:not-allowed;}
+  .btn-ghost{background:#fff;color:var(--navy);border:1px solid var(--border);}
+  .btn-ghost:hover{border-color:var(--blue);color:var(--blue);}
+  .btn-sm{padding:6px 12px;font-size:12.5px;}
+  .btn-row{margin-left:32px;margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+  .msg{margin-left:32px;margin-top:10px;font-size:13px;padding:9px 12px;border-radius:7px;display:none;}
+  .msg.err{background:var(--bad-bg);color:var(--bad);display:block;}
+  .msg.ok{background:var(--ok-bg);color:var(--ok);display:block;}
+  table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:12px;}
+  th,td{padding:7px 9px;border-bottom:1px solid var(--border);text-align:left;vertical-align:middle;}
+  th{background:#F0F3F8;font-size:11px;text-transform:uppercase;letter-spacing:0.3px;color:var(--muted);position:sticky;top:0;}
+  .preview-wrap,.results-wrap{max-height:340px;overflow:auto;border:1px solid var(--border);border-radius:8px;margin-left:32px;margin-top:14px;}
+  .mono{font-family:var(--mono);}
+  .mapping-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-left:32px;margin-top:14px;}
+  .mapping-grid .field label{margin-bottom:4px;}
+  .summary-bar{margin-left:32px;display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;}
+  .pill{border-radius:20px;padding:7px 14px;font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:6px;cursor:pointer;border:2px solid transparent;transition:border-color .15s;}
+  .pill:hover{border-color:currentColor;}
+  .pill.active{border-color:currentColor;}
+  .pill .n{font-size:15px;font-weight:800;}
+  .pill-total{background:#EEF1F6;color:var(--navy);}
+  .pill-ok{background:var(--ok-bg);color:var(--ok);}
+  .pill-warn{background:var(--warn-bg);color:var(--warn);}
+  .pill-bad{background:var(--bad-bg);color:var(--bad);}
+  .pill-manual{background:var(--mem-bg);color:var(--mem);}
+  .audit-conflict{background:var(--bad-bg);}
+  .audit-excluded{opacity:0.4;}
+  .audit-excluded input[type=text]{text-decoration:line-through;}
+  .audit-input{width:110px;}
+  .filter-bar{margin-left:32px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px;padding-top:14px;border-top:1px solid var(--border);}
+  .filter-bar input[type=text]{max-width:240px;}
+  .filter-bar select{width:auto;max-width:190px;}
+  .filter-count{color:var(--muted);font-size:12px;margin-left:auto;white-space:nowrap;}
+  .callout{margin-left:32px;margin-top:12px;padding:12px 14px;border-radius:8px;border-left:4px solid var(--blue);background:var(--mem-bg);font-size:13px;color:var(--navy);line-height:1.55;}
+  .callout strong{color:var(--blue-dk);}
+  .mem-badge{display:inline-flex;align-items:center;gap:6px;background:var(--mem-bg);color:var(--mem);border-radius:20px;padding:6px 13px;font-size:12.5px;font-weight:700;}
+  .mem-badge.empty{background:#EEF1F6;color:var(--muted);}
+  .badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:10.5px;font-weight:700;letter-spacing:0.2px;white-space:nowrap;}
+  .badge-ok{background:var(--ok-bg);color:var(--ok);}
+  .badge-warn{background:var(--warn-bg);color:var(--warn);}
+  .badge-bad{background:var(--bad-bg);color:var(--bad);}
+  .badge-mem{background:var(--mem-bg);color:var(--mem);}
+  .badge-forn{background:#EEF1F6;color:var(--navy);}
+  .badge-cli{background:var(--mem-bg);color:var(--mem);}
+  .diff{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:12px;}
+  .diff .old{color:var(--bad);text-decoration:line-through;opacity:0.75;}
+  .diff .arrow{color:var(--muted);}
+  .diff .new{color:var(--blue-dk);font-weight:700;}
+  .chosen-input{width:230px;font-family:var(--mono);font-size:12px;padding:6px 8px;}
+  .hist-cell{max-width:230px;}
+  .vendor-name{font-weight:600;}
+  .hist-raw{color:var(--muted);font-size:11px;}
+  .chk{transform:scale(1.15);cursor:pointer;}
+  .footer-note{margin-left:32px;color:var(--muted);font-size:12px;margin-top:10px;}
+  .empty-state{margin-left:32px;color:var(--muted);font-size:13px;padding:18px 0;}
+  .divider{border:none;border-top:1px solid var(--border);margin:20px 0;}
+  .file-row{display:flex;align-items:center;gap:10px;margin-left:32px;flex-wrap:wrap;}
+  .file-row .or{color:var(--muted);font-size:12px;}
+  .file-row input[type=file]{width:auto;flex:1;min-width:200px;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="wordmark">RO<span>.</span>ST <span style="font-weight:400;opacity:0.85;">Contadores</span></div>
+  <h1>Conciliador Contábil — Sugestão de contas em Fornecedores Diversos</h1>
+</div>
+
+<div class="wrap">
+
+  <!-- STEP 1 -->
+  <div class="card">
+    <h2><span class="step-num">1</span> Configuração</h2>
+    <p class="hint">Informe os códigos das contas genéricas a corrigir. Fornecedores é buscado no <strong>débito</strong> e Clientes no <strong>crédito</strong> — em casos de estorno, a ferramenta também verifica o lado oposto automaticamente. Deixe em branco a que não usar.</p>
+    <div class="row">
+      <div class="field">
+        <label for="contaGenericaForn">Código da conta "Fornecedores Diversos"</label>
+        <input type="text" id="contaGenericaForn" class="code-input" placeholder="ex: 4698">
+      </div>
+      <div class="field">
+        <label for="contaGenericaCli">Código da conta "Clientes Diversos"</label>
+        <input type="text" id="contaGenericaCli" class="code-input" placeholder="ex: 1520">
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 2 -->
+  <div class="card">
+    <h2><span class="step-num">2</span> Lançamentos (TXT do sistema do cliente)</h2>
+    <p class="hint">Cole o conteúdo do TXT exportado do sistema do cliente ou carregue o arquivo. A primeira linha deve ser o cabeçalho.</p>
+    <div class="row" style="margin-bottom:10px;">
+      <div class="field" style="flex:1;min-width:280px;">
+        <textarea id="lancText" placeholder="Cole aqui o conteúdo do TXT de lançamentos..."></textarea>
+      </div>
+    </div>
+    <div class="file-row">
+      <input type="file" id="lancFile" accept=".txt,.csv">
+      <span class="or">ou cole o texto acima</span>
+      <select id="lancEncoding" style="max-width:220px;">
+        <option value="auto" selected>Codificação: automática</option>
+        <option value="utf-8">UTF-8</option>
+        <option value="windows-1252">Windows-1252 (Latin1/ANSI)</option>
+        <option value="iso-8859-1">ISO-8859-1 (Latin1 puro)</option>
+      </select>
+      <button class="btn btn-primary btn-sm" id="btnLoadLanc">Carregar lançamentos</button>
+    </div>
+    <p class="footer-note" style="margin-top:6px;">Apareceu algo como <span class="mono">SEGURAN�A</span> no lugar de SEGURANÇA? O arquivo está em Windows-1252 — selecione essa opção acima e carregue de novo.</p>
+    <div class="msg" id="msgLanc"></div>
+    <div id="lancMappingArea"></div>
+    <div class="preview-wrap" id="lancPreviewWrap" style="display:none;">
+      <table id="lancPreviewTable"></table>
+    </div>
+  </div>
+
+  <!-- STEP 3 -->
+  <div class="card">
+    <h2><span class="step-num">3</span> Plano de contas do cliente</h2>
+    <p class="hint">Cole ou carregue a lista de contas analíticas (código, descrição, CNPJ e, se houver, o Tipo). Como o mesmo CNPJ pode ter um código como Cliente e outro como Fornecedor, mapear a coluna Tipo evita misturar as duas listas. Aceita separação por tabulação, ponto e vírgula ou vírgula.</p>
+    <div class="row" style="margin-bottom:10px;">
+      <div class="field" style="flex:1;min-width:280px;">
+        <textarea id="planoText" placeholder="ex: 4712;FORNECEDOR XYZ LTDA;12345678000199"></textarea>
+      </div>
+    </div>
+    <div class="file-row">
+      <input type="file" id="planoFile" accept=".txt,.csv">
+      <span class="or">ou cole o texto acima</span>
+      <select id="planoEncoding" style="max-width:220px;">
+        <option value="auto" selected>Codificação: automática</option>
+        <option value="utf-8">UTF-8</option>
+        <option value="windows-1252">Windows-1252 (Latin1/ANSI)</option>
+        <option value="iso-8859-1">ISO-8859-1 (Latin1 puro)</option>
+      </select>
+      <button class="btn btn-primary btn-sm" id="btnLoadPlano">Carregar plano de contas</button>
+    </div>
+    <div class="msg" id="msgPlano"></div>
+    <div id="planoMappingArea"></div>
+    <div class="preview-wrap" id="planoPreviewWrap" style="display:none;">
+      <table id="planoPreviewTable"></table>
+    </div>
+  </div>
+
+  <!-- STEP 4 -->
+  <div class="card">
+    <h2><span class="step-num">4</span> Modelo de saída (Questor)</h2>
+    <p class="hint">O Questor importa lançamentos separados por vírgula, com os centavos do valor usando ponto (ex: 8.49). Já vem um modelo padrão pronto — só cole/carregue outro exemplo se o layout deste cliente no Questor for diferente.</p>
+    <div class="row" style="margin-bottom:10px;">
+      <div class="field" style="flex:1;min-width:280px;">
+        <textarea id="outputText" placeholder="Cole aqui um exemplo do layout de importação do Questor (cabeçalho + linha de exemplo)..."></textarea>
+      </div>
+    </div>
+    <div class="file-row">
+      <input type="file" id="outputFile" accept=".txt,.csv">
+      <span class="or">ou cole o texto acima</span>
+      <select id="outputEncoding" style="max-width:220px;">
+        <option value="auto" selected>Codificação: automática</option>
+        <option value="utf-8">UTF-8</option>
+        <option value="windows-1252">Windows-1252 (Latin1/ANSI)</option>
+        <option value="iso-8859-1">ISO-8859-1 (Latin1 puro)</option>
+      </select>
+      <button class="btn btn-primary btn-sm" id="btnLoadOutput">Carregar modelo</button>
+      <button class="btn btn-ghost btn-sm" id="btnResetOutput">Restaurar modelo padrão</button>
+    </div>
+    <div class="msg" id="msgOutput"></div>
+    <div id="outputMappingArea"></div>
+    <div class="preview-wrap" id="outputPreviewWrap" style="display:none;">
+      <table id="outputPreviewTable"></table>
+    </div>
+  </div>
+
+  <!-- STEP 5 -->
+  <div class="card">
+    <h2><span class="step-num">5</span> Processar</h2>
+    <p class="hint">Filtra os lançamentos com débito na conta configurada e sugere a conta correta, comparando CNPJ e nome do fornecedor com o plano de contas.</p>
+    <div class="callout">
+      <strong>A memória de fornecedores/clientes não é salva sozinha.</strong> Ela vale só para esta sessão do navegador. Se você já processou esse mesmo cliente antes e baixou o arquivo de memória, importe-o agora <em>antes</em> de clicar em Processar — assim os vínculos que você já corrigiu no passado voltam como Alta confiança.
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="btnProcess" disabled>Processar e sugerir contas</button>
+      <button class="btn btn-ghost btn-sm" id="btnImportMem">Importar memória salva (.json)</button>
+      <input type="file" id="memFile" accept=".json" style="display:none;">
+      <span class="mem-badge empty" id="memBadgeProcess">0 vínculos na memória</span>
+    </div>
+    <div class="msg" id="msgProcess"></div>
+  </div>
+
+  <!-- STEP 5 -->
+  <div class="card" id="resultsCard" style="display:none;">
+    <h2><span class="step-num">6</span> Conferência</h2>
+    <p class="hint">Revise as sugestões. Desmarque para manter a conta genérica, ou digite/selecione outra conta do plano — a lista sugere conforme você digita. Para despesas diretas sem fornecedor/cliente (ex: tarifas, impostos), digite direto o código da conta de despesa — não precisa estar na lista.</p>
+    <div class="summary-bar" id="summaryBar"></div>
+    <div class="filter-bar" id="filterBar">
+      <input type="text" id="filtroBusca" placeholder="Buscar por nome ou histórico...">
+      <select id="filtroPapel">
+        <option value="todos">Todos os papéis</option>
+        <option value="fornecedor">Só Fornecedor</option>
+        <option value="cliente">Só Cliente</option>
+      </select>
+      <select id="filtroConfianca">
+        <option value="todos">Todas as confianças</option>
+        <option value="alta">Só Alta</option>
+        <option value="media">Só Média</option>
+        <option value="manual">Só Manual</option>
+        <option value="sem">Só Sem sugestão</option>
+      </select>
+      <select id="filtroAplicar">
+        <option value="todos">Aplicar: todos</option>
+        <option value="sim">Só marcados p/ aplicar</option>
+        <option value="nao">Só não marcados</option>
+      </select>
+      <button class="btn btn-ghost btn-sm" id="btnLimparFiltro">Limpar filtros</button>
+      <span class="filter-count" id="filterCount"></span>
+    </div>
+    <div class="results-wrap">
+      <table id="resultsTable"></table>
+    </div>
+    <datalist id="dlPlanoForn"></datalist>
+    <datalist id="dlPlanoCli"></datalist>
+  </div>
+
+  <!-- STEP 7 -->
+  <div class="card" id="auditCard" style="display:none;">
+    <h2><span class="step-num">7</span> Auditoria antes de exportar</h2>
+    <p class="hint">O Questor rejeita lançamentos com a mesma conta no débito e no crédito. Esta auditoria varre <strong>todos</strong> os lançamentos do arquivo (não só os que a ferramenta corrigiu), aponta esses conflitos e deixa corrigir ou excluir o lançamento aqui mesmo. O download do TXT fica bloqueado enquanto houver conflito pendente.</p>
+    <div class="btn-row">
+      <button class="btn btn-primary btn-sm" id="btnRunAudit">Rodar auditoria</button>
+      <label style="display:flex;align-items:center;gap:7px;text-transform:none;font-weight:500;color:var(--text);font-size:13px;">
+        <input type="checkbox" class="chk" id="auditMostrarTodos"> Mostrar todos os lançamentos (não só os conflitos)
+      </label>
+    </div>
+    <div class="summary-bar" id="auditSummary"></div>
+    <p class="empty-state" id="auditEmpty" style="display:none;">Nenhum conflito de débito = crédito encontrado. ✓</p>
+    <div class="results-wrap">
+      <table id="auditTable"></table>
+    </div>
+  </div>
+
+  <!-- STEP 8 -->
+  <div class="card" id="exportCard" style="display:none;">
+    <h2><span class="step-num">8</span> Exportar</h2>
+    <p class="hint">Gera o TXT no layout de importação do Questor (separado por vírgula, centavos com ponto), já com as contas corrigidas nas linhas aprovadas.</p>
+    <div class="row" style="margin-bottom:4px;">
+      <label style="display:flex;align-items:center;gap:7px;text-transform:none;font-weight:500;color:var(--text);">
+        <input type="checkbox" class="chk" id="chkHeader"> Incluir linha de cabeçalho no arquivo
+      </label>
+    </div>
+    <div class="row" style="margin-bottom:10px;align-items:center;">
+      <div class="field" style="max-width:280px;">
+        <label>Codificação do arquivo de saída</label>
+        <select id="outEncodingSelect">
+          <option value="utf-8" selected>UTF-8 (padrão Questor)</option>
+          <option value="windows-1252">Windows-1252</option>
+        </select>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="btnExportTxt">Baixar TXT para o Questor</button>
+      <button class="btn btn-ghost" id="btnExportCsv">Baixar relatório de conferência (CSV)</button>
+      <button class="btn btn-ghost" id="btnExportMem">Baixar só a memória (.json)</button>
+      <span class="mem-badge empty" id="memBadgeExport">0 vínculos na memória</span>
+    </div>
+    <div class="msg" id="msgExport"></div>
+    <div class="callout">
+      <strong>A memória é baixada automaticamente junto com o TXT.</strong> Sempre que você clicar em "Baixar TXT para o Questor", o arquivo <span class="mono">memoria_fornecedores.json</span> desta sessão desce junto (se houver algum vínculo). Guarde os dois na pasta do cliente — no próximo mês, importe o .json no passo 5 antes de processar, para não corrigir os mesmos fornecedores de novo.
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  const state = {
+    lanc: { header:[], rows:[], delim:'\t', mapping:{data:-1,debito:-1,credito:-1,valor:-1,historico:-1,cnpj:-1}, excluidos:{}, auditOverride:{} },
+    plano: { header:[], rows:[], delim:'\t', mapping:{codigoForn:-1,codigoCli:-1,descricao:-1,cnpj:-1} },
+    output: { header:[], mapping:{} }, // layout de saída Questor: coluna -> {type, fixedValue}
+    memoria: {},   // normalizedVendorName -> {codigo, descricao}
+    resultados: [], // processed rows for fornecedores diversos
+    filtro: { busca:'', papel:'todos', confianca:'todos', aplicar:'todos' }
+  };
+
+  // guarda o último arquivo bruto de cada seção, para re-decodificar se o usuário trocar a codificação
+  let lancLastFile = null, planoLastFile = null, outputLastFile = null;
+
+  // Decodifica bytes brutos com a codificação escolhida. 'auto' tenta UTF-8 estrito
+  // primeiro; se os bytes não forem UTF-8 válido (típico de exports em Windows-1252/ANSI,
+  // comuns em sistemas legados brasileiros), cai para Windows-1252 automaticamente.
+  function decodeBuffer(buf, encoding){
+    if(encoding && encoding !== 'auto'){
+      try{ return new TextDecoder(encoding).decode(buf); }catch(e){ return new TextDecoder('utf-8').decode(buf); }
+    }
+    try{ return new TextDecoder('utf-8', {fatal:true}).decode(buf); }
+    catch(e){ return new TextDecoder('windows-1252').decode(buf); }
+  }
+  function readFileWithEncoding(file, encoding, callback){
+    const reader = new FileReader();
+    reader.onload = ev => callback(decodeBuffer(ev.target.result, encoding));
+    reader.readAsArrayBuffer(file);
+  }
+
+  // ---------- helpers ----------
+  function detectDelimiter(text){
+    const firstLine = text.split(/\r?\n/)[0] || '';
+    if(firstLine.includes('\t')) return '\t';
+    if(firstLine.includes(';')) return ';';
+    return ',';
+  }
+  function parseDelimited(text, delim){
+    return text.split(/\r?\n/)
+      .filter(l => l.trim().length>0)
+      .map(l => l.split(delim).map(c=>c.trim()));
+  }
+  function normalize(s){
+    if(!s) return '';
+    return s.toString()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+      .toUpperCase()
+      .replace(/[^A-Z0-9 ]/g,' ')
+      .replace(/\s+/g,' ')
+      .trim();
+  }
+  function onlyDigits(s){ return (s||'').toString().replace(/\D/g,''); }
+  // remove pontos de milhar (ex: copiado do relatório "500.653") para comparar contas
+  function cleanCode(s){ return (s||'').toString().replace(/\./g,'').trim(); }
+  function guessCol(headers, keywords){
+    for(let i=0;i<headers.length;i++){
+      const h = normalize(headers[i]);
+      if(!h) continue;
+      for(const kw of keywords){ if(h.includes(kw)) return i; }
+    }
+    return -1;
+  }
+  function extractVendor(historico){
+    if(!historico) return '';
+    const re = /-\s*\d+\s*-\s*/g;
+    let m, last=null;
+    while((m = re.exec(historico)) !== null){ last = m; }
+    if(last){ return historico.slice(last.index + last[0].length).trim(); }
+    return historico.trim();
+  }
+  function matchScore(vendorNorm, descNorm){
+    if(!vendorNorm || !descNorm) return 0;
+    if(vendorNorm === descNorm) return 100;
+    if(descNorm.includes(vendorNorm) || vendorNorm.includes(descNorm)) return 85;
+    const a = new Set(vendorNorm.split(' ').filter(w=>w.length>2));
+    const b = new Set(descNorm.split(' ').filter(w=>w.length>2));
+    if(a.size===0 || b.size===0) return 0;
+    let common=0;
+    a.forEach(w=>{ if(b.has(w)) common++; });
+    const jaccard = common / new Set([...a,...b]).size;
+    return Math.round(jaccard*70);
+  }
+  function formatCurrency(v){
+    const n = parseValorBR(v);
+    return 'R$ ' + n.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+  }
+  // Aceita "1.234,56", "1234,56" ou "1234.56" e devolve um number.
+  function parseValorBR(str){
+    if(str===undefined || str===null) return 0;
+    let s = str.toString().trim();
+    if(s==='') return 0;
+    if(s.includes('.') && s.includes(',')){
+      s = s.replace(/\./g,'').replace(',', '.');
+    } else if(s.includes(',')){
+      s = s.replace(',', '.');
+    } else if(s.includes('.')){
+      const parts = s.split('.');
+      if(parts.length>2){ s = parts.join(''); } // varios pontos = separador de milhar
+    }
+    const n = parseFloat(s);
+    return isNaN(n) ? 0 : n;
+  }
+  // Formato exigido pelo Questor: centavos com ponto, sem separador de milhar.
+  function formatValorQuestor(str){
+    return parseValorBR(str).toFixed(2);
+  }
+  function showMsg(id, text, type){
+    const el = document.getElementById(id);
+    el.textContent = text;
+    el.className = 'msg ' + (type||'ok');
+  }
+  function download(filename, content, mime){
+    const blob = (content instanceof Uint8Array)
+      ? new Blob([content], {type: mime || 'application/octet-stream'})
+      : new Blob([content], {type: mime || 'text/plain;charset=utf-8'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(a.href);
+  }
+  // Converte texto para bytes Windows-1252 (letras acentuadas do português mapeiam 1:1
+  // com o code point Unicode nessa faixa, então isso cobre corretamente Ç, Ã, Õ, É, etc.).
+  // Caracteres fora da faixa 0x00-0xFF viram '?'.
+  function encodeWindows1252(str){
+    const bytes = new Uint8Array(str.length);
+    for(let i=0;i<str.length;i++){
+      const code = str.charCodeAt(i);
+      bytes[i] = code<=0xFF ? code : 0x3F;
+    }
+    return bytes;
+  }
+
+  // ---------- STEP 2: lançamentos ----------
+  function loadLancFromText(text){
+    if(!text || !text.trim()){ showMsg('msgLanc','Cole o TXT ou selecione um arquivo antes de carregar.','err'); return; }
+    state.lanc.excluidos = {};
+    state.lanc.auditOverride = {};
+    const delim = detectDelimiter(text);
+    const rows = parseDelimited(text, delim);
+    if(rows.length < 1){ showMsg('msgLanc','Não foi possível identificar linhas de dados.','err'); return; }
+
+    // Se alguma célula da 1ª linha já parece uma data (dd/mm/aaaa), essa linha já é um
+    // lançamento de verdade, não cabeçalho — nesse caso não descartamos ela.
+    const dateCellPat = /^\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4}$/;
+    const firstLooksLikeData = rows[0].some(c => dateCellPat.test((c||'').toString().trim()));
+    let header, dataRows;
+    if(firstLooksLikeData){
+      header = rows[0].map((_,i)=>'Coluna '+(i+1));
+      dataRows = rows;
+    } else {
+      header = rows[0];
+      dataRows = rows.slice(1);
+    }
+    if(dataRows.length < 1){ showMsg('msgLanc','Não foi possível identificar linhas de lançamento.','err'); return; }
+
+    state.lanc.delim = delim;
+    state.lanc.header = header;
+    state.lanc.rows = dataRows;
+    state.lanc.mapping = {
+      data:     guessCol(header, ['DATA']),
+      debito:   guessCol(header, ['DEBITO','DEBIT']),
+      credito:  guessCol(header, ['CREDITO','CREDIT']),
+      valor:    guessCol(header, ['VALOR']),
+      historico:guessCol(header, ['HISTORICO','HIST']),
+      cnpj:     guessCol(header, ['CNPJ','CPF'])
+    };
+    const avisoSemCabecalho = firstLooksLikeData ? ' Não encontrei linha de cabeçalho no arquivo — mapeie as colunas manualmente abaixo.' : '';
+    showMsg('msgLanc', `${state.lanc.rows.length} lançamentos carregados.${avisoSemCabecalho} Confira o mapeamento de colunas abaixo.`, 'ok');
+    renderLancMapping();
+    renderPreview('lancPreviewWrap','lancPreviewTable', state.lanc.header, state.lanc.rows);
+    updateProcessButton();
+  }
+  function renderLancMapping(){
+    const area = document.getElementById('lancMappingArea');
+    const fields = [
+      ['data','Data'], ['debito','Débito'], ['credito','Crédito'],
+      ['valor','Valor'], ['historico','Histórico'], ['cnpj','CNPJ / CPF (opcional)']
+    ];
+    let html = '<div class="mapping-grid">';
+    fields.forEach(([key,label])=>{
+      html += `<div class="field"><label>${label}</label><select data-map="lanc-${key}">`;
+      html += `<option value="-1">— não usar —</option>`;
+      state.lanc.header.forEach((h,i)=>{
+        const sel = state.lanc.mapping[key]===i ? 'selected':'';
+        html += `<option value="${i}" ${sel}>${h || 'Coluna '+(i+1)}</option>`;
+      });
+      html += `</select></div>`;
+    });
+    html += '</div>';
+    area.innerHTML = html;
+    area.querySelectorAll('select').forEach(sel=>{
+      sel.addEventListener('change', e=>{
+        const key = e.target.dataset.map.replace('lanc-','');
+        state.lanc.mapping[key] = parseInt(e.target.value,10);
+        updateProcessButton();
+      });
+    });
+  }
+  function renderPreview(wrapId, tableId, header, rows){
+    const wrap = document.getElementById(wrapId);
+    const table = document.getElementById(tableId);
+    const previewRows = rows.slice(0,5);
+    let html = '<thead><tr>' + header.map(h=>`<th>${h||'—'}</th>`).join('') + '</tr></thead><tbody>';
+    previewRows.forEach(r=>{
+      html += '<tr>' + header.map((_,i)=>`<td class="mono">${r[i]!==undefined ? r[i] : ''}</td>`).join('') + '</tr>';
+    });
+    html += '</tbody>';
+    table.innerHTML = html;
+    wrap.style.display = 'block';
+  }
+
+  // ---------- STEP 3: plano de contas ----------
+  // Detecta o relatório impresso "Relação de Grupos de Clientes e Fornecedores" do Questor
+  // (paginado, com cabeçalho repetido em cada página) e extrai só as linhas de dado.
+  // Cada linha já traz o código como Fornecedor e como Cliente lado a lado — não precisa
+  // de coluna "Tipo" separada.
+  function isQuestorPlanoReport(text){
+    return /Cta\.?\s*Fornec|Relação de Grupos de Clientes e Fornecedores/i.test(text);
+  }
+  function parseQuestorPlanoReport(text){
+    const noisePat = /Grupo:|Pág|Relação de|CNPJ\/CPF|Contabilidade/;
+    const dataPat = /^\s*\d+\s+\S/;
+    const rowRe = /^\s*(\d+)\s+(.*?)\s{2,}([\d.\/-]+)\s{2,}([\d.]+)\s{2,}([\d.]+)\s*$/;
+    const rows = [];
+    text.split(/\r?\n/).forEach(line=>{
+      if(!dataPat.test(line) || noisePat.test(line)) return;
+      const m = rowRe.exec(line);
+      if(!m) return;
+      // remove pontos de milhar dos códigos (formatação de impressão, ex: 500.001 -> 500001)
+      rows.push([ m[1], m[2].trim(), m[3].trim(), m[4].replace(/\./g,''), m[5].replace(/\./g,'') ]);
+    });
+    return { header: ['Código','Nome Fantasia','CNPJ/CPF','Cta.Fornec.','Cta.Cliente'], rows };
+  }
+
+  function loadPlanoFromText(text){
+    if(!text || !text.trim()){ showMsg('msgPlano','Cole o plano de contas ou selecione um arquivo antes de carregar.','err'); return; }
+
+    if(isQuestorPlanoReport(text)){
+      const { header, rows } = parseQuestorPlanoReport(text);
+      if(rows.length < 1){ showMsg('msgPlano','Reconheci o relatório do Questor, mas não consegui extrair nenhuma linha de dado. Confira se o arquivo não foi cortado.','err'); return; }
+      state.plano.delim = ' ';
+      state.plano.header = header;
+      state.plano.rows = rows;
+      state.plano.mapping = { descricao:1, cnpj:2, codigoForn:3, codigoCli:4 };
+      showMsg('msgPlano', `Relatório de Grupos de Clientes e Fornecedores do Questor reconhecido: cabeçalhos repetidos de página foram descartados automaticamente e ${rows.length} conta(s) foram carregadas — cada uma já com o código de Fornecedor e de Cliente.`, 'ok');
+      renderPlanoMapping();
+      renderPreview('planoPreviewWrap','planoPreviewTable', header, rows);
+      updateProcessButton();
+      return;
+    }
+
+    const delim = detectDelimiter(text);
+    let rows = parseDelimited(text, delim);
+    // Detecta se a primeira linha é cabeçalho (não numérico na 1ª célula) ou já é dado
+    const looksLikeHeader = rows.length>0 && isNaN(parseFloat(rows[0][0]));
+    let header;
+    if(looksLikeHeader){ header = rows[0]; rows = rows.slice(1); }
+    else { header = rows[0].map((_,i)=> i===0?'Código':(i===1?'Descrição':'Coluna '+(i+1))); }
+    if(rows.length < 1){ showMsg('msgPlano','Não foi possível identificar linhas de dados no plano de contas.','err'); return; }
+    state.plano.delim = delim;
+    state.plano.header = header;
+    state.plano.rows = rows;
+    const codigoForn = guessCol(header, ['FORNEC']);
+    const codigoCli  = guessCol(header, ['CLIENTE']);
+    const codigoUnico = guessCol(header, ['CODIGO','COD']) >= 0 ? guessCol(header, ['CODIGO','COD']) : 0;
+    state.plano.mapping = {
+      // se o arquivo já distinguir coluna de fornecedor e de cliente, usa as duas;
+      // senão, cai para uma única coluna de código usada nos dois papéis.
+      codigoForn: codigoForn>=0 ? codigoForn : codigoUnico,
+      codigoCli:  codigoCli>=0  ? codigoCli  : codigoUnico,
+      descricao: guessCol(header, ['DESCRICAO','NOME','CONTA']) >= 0 ? guessCol(header, ['DESCRICAO','NOME','CONTA']) : 1,
+      cnpj:      guessCol(header, ['CNPJ','CPF'])
+    };
+    showMsg('msgPlano', `${state.plano.rows.length} contas carregadas. Confira o mapeamento de colunas abaixo.`, 'ok');
+    renderPlanoMapping();
+    renderPreview('planoPreviewWrap','planoPreviewTable', state.plano.header, state.plano.rows);
+    updateProcessButton();
+  }
+  function renderPlanoMapping(){
+    const area = document.getElementById('planoMappingArea');
+    const fields = [ ['descricao','Descrição / Nome'], ['codigoForn','Código como Fornecedor'], ['codigoCli','Código como Cliente'], ['cnpj','CNPJ (opcional, melhora o match)'] ];
+    let html = '<div class="mapping-grid">';
+    fields.forEach(([key,label])=>{
+      html += `<div class="field"><label>${label}</label><select data-map="plano-${key}">`;
+      html += `<option value="-1">— não usar —</option>`;
+      state.plano.header.forEach((h,i)=>{
+        const sel = state.plano.mapping[key]===i ? 'selected':'';
+        html += `<option value="${i}" ${sel}>${h || 'Coluna '+(i+1)}</option>`;
+      });
+      html += `</select></div>`;
+    });
+    html += '</div>';
+    area.innerHTML = html;
+    area.querySelectorAll('select').forEach(sel=>{
+      sel.addEventListener('change', e=>{
+        const key = e.target.dataset.map.replace('plano-','');
+        state.plano.mapping[key] = parseInt(e.target.value,10);
+        updateProcessButton();
+      });
+    });
+  }
+
+  // ---------- STEP 4: modelo de saída (Questor) ----------
+  function initDefaultOutput(){
+    state.output = {
+      header: ['Data','Débito','Crédito','Valor','Cód Histórico','Descrição'],
+      mapping: {
+        0:{type:'data',fixedValue:''},
+        1:{type:'debito',fixedValue:''},
+        2:{type:'credito',fixedValue:''},
+        3:{type:'valor',fixedValue:''},
+        4:{type:'fixo',fixedValue:'0'},
+        5:{type:'descricao',fixedValue:''}
+      }
+    };
+  }
+  function guessOutputType(headerText){
+    const h = normalize(headerText);
+    if(!h) return 'vazio';
+    if(h.includes('DATA')) return 'data';
+    if(h.includes('DEBITO')) return 'debito';
+    if(h.includes('CREDITO')) return 'credito';
+    if(h.includes('VALOR')) return 'valor';
+    if(h.includes('HIST') && h.includes('COD')) return 'fixo';
+    if(h.includes('HIST') || h.includes('DESCRI')) return 'descricao';
+    return 'vazio';
+  }
+  function loadOutputTemplate(text){
+    if(!text || !text.trim()){ showMsg('msgOutput','Cole o modelo ou selecione um arquivo antes de carregar.','err'); return; }
+    const delim = detectDelimiter(text);
+    const rows = parseDelimited(text, delim);
+    if(rows.length<1){ showMsg('msgOutput','Não foi possível ler o modelo.','err'); return; }
+    const header = rows[0];
+    state.output.header = header;
+    state.output.mapping = {};
+    header.forEach((h,i)=>{
+      const t = guessOutputType(h);
+      state.output.mapping[i] = {type:t, fixedValue: t==='fixo' ? '0' : ''};
+    });
+    showMsg('msgOutput', `Modelo carregado com ${header.length} coluna(s). Confira o mapeamento abaixo — o arquivo final sempre sai separado por vírgula.`, 'ok');
+    renderOutputMapping();
+    if(rows.length>1){ renderPreview('outputPreviewWrap','outputPreviewTable', header, rows.slice(1)); }
+    else { document.getElementById('outputPreviewWrap').style.display='none'; }
+  }
+  function renderOutputMapping(){
+    const area = document.getElementById('outputMappingArea');
+    const opts = [
+      ['data','Data'], ['debito','Débito (corrigido)'], ['credito','Crédito'],
+      ['valor','Valor'], ['descricao','Descrição / Histórico'],
+      ['fixo','Texto fixo'], ['vazio','Deixar em branco']
+    ];
+    let html = '<div class="mapping-grid">';
+    state.output.header.forEach((h,i)=>{
+      const src = state.output.mapping[i] || {type:'vazio', fixedValue:''};
+      html += `<div class="field">
+        <label>${h || 'Coluna '+(i+1)}</label>
+        <select data-outcol="${i}">`;
+      opts.forEach(([val,label])=>{
+        html += `<option value="${val}" ${src.type===val?'selected':''}>${label}</option>`;
+      });
+      html += `</select>
+        <input type="text" data-outfixed="${i}" placeholder="valor fixo..." value="${src.fixedValue||''}" style="margin-top:6px;${src.type==='fixo'?'':'display:none;'}">
+      </div>`;
+    });
+    html += '</div>';
+    area.innerHTML = html;
+    area.querySelectorAll('select[data-outcol]').forEach(sel=>{
+      sel.addEventListener('change', e=>{
+        const i = parseInt(e.target.dataset.outcol,10);
+        state.output.mapping[i].type = e.target.value;
+        const fixedInput = area.querySelector(`input[data-outfixed="${i}"]`);
+        fixedInput.style.display = e.target.value==='fixo' ? 'block':'none';
+      });
+    });
+    area.querySelectorAll('input[data-outfixed]').forEach(inp=>{
+      inp.addEventListener('input', e=>{
+        const i = parseInt(e.target.dataset.outfixed,10);
+        state.output.mapping[i].fixedValue = e.target.value;
+      });
+    });
+  }
+
+  function updateProcessButton(){
+    const contaOk = document.getElementById('contaGenericaForn').value.trim().length>0
+                 || document.getElementById('contaGenericaCli').value.trim().length>0;
+    const lancOk = state.lanc.rows.length>0 && state.lanc.mapping.debito>=0 && state.lanc.mapping.historico>=0;
+    const planoOk = state.plano.rows.length>0 && state.plano.mapping.descricao>=0
+                 && (state.plano.mapping.codigoForn>=0 || state.plano.mapping.codigoCli>=0);
+    document.getElementById('btnProcess').disabled = !(contaOk && lancOk && planoOk);
+  }
+
+  // ---------- STEP 5: processar ----------
+  function process(){
+    state.filtro = { busca:'', papel:'todos', confianca:'todos', aplicar:'todos' };
+    const contaForn = cleanCode(document.getElementById('contaGenericaForn').value);
+    const contaCli  = cleanCode(document.getElementById('contaGenericaCli').value);
+    const m = state.lanc.mapping, pm = state.plano.mapping;
+
+    const buildLista = (colIdx) => colIdx<0 ? [] : state.plano.rows
+      .filter(r => (r[colIdx]||'').toString().trim()!=='')
+      .map(r=>({
+        codigo: r[colIdx],
+        descricao: r[pm.descricao] || '',
+        descNorm: normalize(r[pm.descricao] || ''),
+        cnpjDigits: pm.cnpj>=0 ? onlyDigits(r[pm.cnpj]) : ''
+      }));
+    const planoForn = buildLista(pm.codigoForn);
+    const planoCli  = buildLista(pm.codigoCli);
+
+    // Para cada lançamento, identifica se a conta genérica de fornecedor ou de cliente
+    // aparece no débito ou no crédito. O lado normal é fornecedor=débito / cliente=crédito;
+    // o lado oposto é checado também para cobrir estornos.
+    const filtered = [];
+    state.lanc.rows.forEach((raw, idx)=>{
+      const debitoVal = (m.debito>=0 ? (raw[m.debito]||'') : '').trim();
+      const creditoVal = (m.credito>=0 ? (raw[m.credito]||'') : '').trim();
+      const debitoClean = cleanCode(debitoVal), creditoClean = cleanCode(creditoVal);
+      let papel=null, lado=null, contaAtual=null;
+      if(contaForn && debitoClean === contaForn){ papel='fornecedor'; lado='debito'; contaAtual=debitoVal; }
+      else if(contaForn && creditoClean === contaForn){ papel='fornecedor'; lado='credito'; contaAtual=creditoVal; }
+      else if(contaCli && creditoClean === contaCli){ papel='cliente'; lado='credito'; contaAtual=creditoVal; }
+      else if(contaCli && debitoClean === contaCli){ papel='cliente'; lado='debito'; contaAtual=debitoVal; }
+      else return;
+      filtered.push({raw, idx, papel, lado, contaAtual});
+    });
+
+    if(filtered.length===0){
+      const alvo = [contaForn && `Fornecedores "${contaForn}"`, contaCli && `Clientes "${contaCli}"`].filter(Boolean).join(' / ');
+      showMsg('msgProcess', `Nenhum lançamento encontrado nas contas genéricas configuradas (${alvo}).`, 'err');
+      document.getElementById('resultsCard').style.display='none';
+      document.getElementById('exportCard').style.display='none';
+      return;
+    }
+
+    state.resultados = filtered.map(o=>{
+      const historico = o.raw[m.historico] || '';
+      const vendor = extractVendor(historico);
+      const vendorNorm = normalize(vendor);
+      const cnpjDigits = m.cnpj>=0 ? onlyDigits(o.raw[m.cnpj]) : '';
+      const planoNorm = o.papel==='cliente' ? planoCli : planoForn;
+      const memKey = o.papel + '|' + vendorNorm;
+
+      let candidate = null;
+
+      // 1) CNPJ
+      if(cnpjDigits.length>=11){
+        const hit = planoNorm.find(p=>p.cnpjDigits && p.cnpjDigits===cnpjDigits);
+        if(hit) candidate = {codigo:hit.codigo, descricao:hit.descricao, score:100, fonte:'CNPJ'};
+      }
+      // 2) memória de sessão (escopada por papel, já que o mesmo CNPJ pode ter conta diferente como cliente e como fornecedor)
+      if(!candidate && state.memoria[memKey]){
+        candidate = {codigo: state.memoria[memKey].codigo, descricao: state.memoria[memKey].descricao, score:95, fonte:'Memória'};
+      }
+      // 3) fuzzy por nome
+      if(!candidate){
+        let best=null, bestScore=0;
+        planoNorm.forEach(p=>{
+          const s = matchScore(vendorNorm, p.descNorm);
+          if(s>bestScore){ bestScore=s; best=p; }
+        });
+        if(best && bestScore>=40){
+          candidate = {codigo:best.codigo, descricao:best.descricao, score:bestScore, fonte:'Nome'};
+        }
+      }
+
+      let confidence;
+      if(!candidate) confidence='sem';
+      else if(candidate.fonte==='CNPJ' || candidate.fonte==='Memória' || candidate.score>=85) confidence='alta';
+      else if(candidate.score>=50) confidence='media';
+      else confidence='sem';
+
+      return {
+        rowIdx: o.idx, papel: o.papel, lado: o.lado,
+        historico, vendor, vendorNorm, memKey,
+        contaAtual: o.contaAtual,
+        valor: m.valor>=0 ? o.raw[m.valor] : '',
+        data: m.data>=0 ? o.raw[m.data] : '',
+        candidate, confidence,
+        chosenCodigo: candidate ? candidate.codigo : '',
+        chosenDescricao: candidate ? candidate.descricao : '',
+        aplicar: confidence==='alta' || confidence==='media'
+      };
+    });
+
+    buildDatalist(planoForn, planoCli);
+    syncFiltroInputs();
+    renderResults();
+    const nForn = state.resultados.filter(r=>r.papel==='fornecedor').length;
+    const nCli = state.resultados.filter(r=>r.papel==='cliente').length;
+    showMsg('msgProcess', `Processado: ${nForn} lançamento(s) de Fornecedores e ${nCli} de Clientes.`, 'ok');
+    document.getElementById('resultsCard').style.display='block';
+    document.getElementById('auditCard').style.display='block';
+    document.getElementById('exportCard').style.display='block';
+    runAuditoria();
+  }
+
+  function buildDatalist(planoForn, planoCli){
+    document.getElementById('dlPlanoForn').innerHTML = planoForn.map(p=>`<option value="${p.codigo} — ${p.descricao}">`).join('');
+    document.getElementById('dlPlanoCli').innerHTML = planoCli.map(p=>`<option value="${p.codigo} — ${p.descricao}">`).join('');
+  }
+
+  function badgeFor(conf){
+    const map = {
+      alta:['badge-ok','Alta'], media:['badge-warn','Média'], manual:['badge-mem','Manual'], sem:['badge-bad','Sem sugestão']
+    };
+    return map[conf] || map.sem;
+  }
+
+  function matchesFiltro(r){
+    const f = state.filtro;
+    if(f.papel!=='todos' && r.papel!==f.papel) return false;
+    if(f.confianca!=='todos' && r.confidence!==f.confianca) return false;
+    if(f.aplicar==='sim' && !r.aplicar) return false;
+    if(f.aplicar==='nao' && r.aplicar) return false;
+    if(f.busca){
+      const q = normalize(f.busca);
+      const alvo = normalize((r.vendor||'') + ' ' + (r.historico||''));
+      if(!alvo.includes(q)) return false;
+    }
+    return true;
+  }
+  function syncFiltroInputs(){
+    document.getElementById('filtroBusca').value = state.filtro.busca;
+    document.getElementById('filtroPapel').value = state.filtro.papel;
+    document.getElementById('filtroConfianca').value = state.filtro.confianca;
+    document.getElementById('filtroAplicar').value = state.filtro.aplicar;
+  }
+
+  function renderResults(){
+    const table = document.getElementById('resultsTable');
+    let html = '<thead><tr>' +
+      '<th>Aplicar</th><th>Data</th><th>Papel</th><th>Lado</th><th>Nome / Histórico</th><th>Valor</th>' +
+      '<th>Conta → Sugerida</th><th>Confiança</th>' +
+      '</tr></thead><tbody>';
+
+    let shown = 0;
+    state.resultados.forEach((r,i)=>{
+      if(!matchesFiltro(r)) return;
+      shown++;
+      const [badgeClass, badgeLabel] = badgeFor(r.confidence);
+      const papelBadge = r.papel==='cliente' ? ['badge-cli','Cliente'] : ['badge-forn','Fornecedor'];
+      const ladoLabel = r.lado==='credito' ? 'Crédito' : 'Débito';
+      const dlId = r.papel==='cliente' ? 'dlPlanoCli' : 'dlPlanoForn';
+      const chosenDisplay = r.chosenCodigo ? `${r.chosenCodigo} — ${r.chosenDescricao}` : '';
+      html += `<tr data-i="${i}">
+        <td><input type="checkbox" class="chk" data-role="aplicar" ${r.aplicar?'checked':''} ${r.chosenCodigo?'':'disabled'}></td>
+        <td class="mono">${r.data||''}</td>
+        <td><span class="badge ${papelBadge[0]}">${papelBadge[1]}</span></td>
+        <td>${ladoLabel}</td>
+        <td class="hist-cell"><div class="vendor-name">${r.vendor||'—'}</div><div class="hist-raw">${r.historico}</div></td>
+        <td class="mono">${formatCurrency(r.valor)}</td>
+        <td>
+          <div class="diff">
+            <span class="old">${r.contaAtual}</span><span class="arrow">→</span>
+            <input type="text" class="chosen-input" data-role="chosen" list="${dlId}" value="${chosenDisplay}" placeholder="Selecionar conta ou digitar cód. de despesa...">
+          </div>
+        </td>
+        <td><span class="badge ${badgeClass}" data-role="badge">${badgeLabel}</span></td>
+      </tr>`;
+    });
+    html += '</tbody>';
+    table.innerHTML = html;
+
+    const countEl = document.getElementById('filterCount');
+    if(countEl){
+      countEl.textContent = shown===state.resultados.length
+        ? `${shown} lançamento(s)`
+        : `Mostrando ${shown} de ${state.resultados.length}`;
+    }
+
+    table.querySelectorAll('input[data-role="chosen"]').forEach(inp=>{
+      inp.addEventListener('change', e=>{
+        const tr = e.target.closest('tr');
+        const i = parseInt(tr.dataset.i,10);
+        const val = e.target.value.trim();
+        const r = state.resultados[i];
+
+        if(!val){
+          r.chosenCodigo=''; r.chosenDescricao=''; r.aplicar=false;
+          const tr2 = table.querySelector(`tr[data-i="${i}"]`);
+          if(tr2){
+            tr2.querySelector('input[data-role="aplicar"]').checked=false;
+            tr2.querySelector('input[data-role="aplicar"]').disabled=true;
+          }
+          return;
+        }
+
+        const parts = val.split(' — ');
+        let codigo, descricao, confidence;
+        if(parts.length>=2){
+          // escolhido da lista de fornecedores/clientes
+          codigo = parts[0].trim();
+          descricao = parts.slice(1).join(' — ').trim();
+          confidence = 'alta';
+        } else {
+          // código digitado direto — ex: conta de despesa para lançamento sem fornecedor/cliente
+          codigo = val;
+          descricao = '(informado manualmente)';
+          confidence = 'manual';
+        }
+        r.chosenCodigo = codigo;
+        r.chosenDescricao = descricao;
+        r.confidence = confidence;
+        r.aplicar = true;
+        state.memoria[r.memKey] = {codigo, descricao};
+        updateMemBadges();
+        // aplica automaticamente a outras linhas do mesmo fornecedor/cliente (mesmo papel) ainda sem escolha confirmada
+        state.resultados.forEach((other,j)=>{
+          if(j!==i && other.memKey===r.memKey && other.confidence!=='alta' && other.confidence!=='manual'){
+            other.chosenCodigo = codigo; other.chosenDescricao = descricao;
+            other.confidence = confidence; other.aplicar = true;
+          }
+        });
+        renderResults();
+      });
+    });
+    table.querySelectorAll('input[data-role="aplicar"]').forEach(chk=>{
+      chk.addEventListener('change', e=>{
+        const tr = e.target.closest('tr');
+        const i = parseInt(tr.dataset.i,10);
+        state.resultados[i].aplicar = e.target.checked;
+      });
+    });
+
+    renderSummary();
+  }
+
+  function renderSummary(){
+    const total = state.resultados.length;
+    const nForn = state.resultados.filter(r=>r.papel==='fornecedor').length;
+    const nCli = state.resultados.filter(r=>r.papel==='cliente').length;
+    const alta = state.resultados.filter(r=>r.confidence==='alta').length;
+    const media = state.resultados.filter(r=>r.confidence==='media').length;
+    const manual = state.resultados.filter(r=>r.confidence==='manual').length;
+    const sem = state.resultados.filter(r=>r.confidence==='sem').length;
+    const f = state.filtro;
+    const noFilterAtivo = f.papel==='todos' && f.confianca==='todos';
+    const cls = (type,val) => (f[type]===val) ? ' active' : '';
+    document.getElementById('summaryBar').innerHTML = `
+      <div class="pill pill-total${noFilterAtivo?' active':''}" data-reset="1">Total <span class="n">${total}</span></div>
+      <div class="pill pill-total${cls('papel','fornecedor')}" data-filter-type="papel" data-filter-value="fornecedor">Fornecedores <span class="n">${nForn}</span></div>
+      <div class="pill pill-total${cls('papel','cliente')}" data-filter-type="papel" data-filter-value="cliente">Clientes <span class="n">${nCli}</span></div>
+      <div class="pill pill-ok${cls('confianca','alta')}" data-filter-type="confianca" data-filter-value="alta">Alta confiança <span class="n">${alta}</span></div>
+      <div class="pill pill-warn${cls('confianca','media')}" data-filter-type="confianca" data-filter-value="media">Média confiança <span class="n">${media}</span></div>
+      <div class="pill pill-manual${cls('confianca','manual')}" data-filter-type="confianca" data-filter-value="manual">Manual <span class="n">${manual}</span></div>
+      <div class="pill pill-bad${cls('confianca','sem')}" data-filter-type="confianca" data-filter-value="sem">Sem sugestão <span class="n">${sem}</span></div>
+    `;
+    document.getElementById('summaryBar').querySelectorAll('.pill').forEach(el=>{
+      el.addEventListener('click', ()=>{
+        if(el.dataset.reset){
+          state.filtro.papel='todos'; state.filtro.confianca='todos';
+        } else {
+          const type = el.dataset.filterType, val = el.dataset.filterValue;
+          state.filtro[type] = (state.filtro[type]===val) ? 'todos' : val;
+        }
+        syncFiltroInputs();
+        renderResults();
+      });
+    });
+  }
+
+  // ---------- STEP 7: auditoria ----------
+  // guarda, por linha, o novo código a aplicar em cada lado (débito e/ou crédito) vindo da
+  // Conferência — o mesmo lançamento pode ter correção nos dois lados em estorno cruzado.
+  function buildCorrecoesFromResultados(){
+    const correcoes = {};
+    state.resultados.forEach(r=>{
+      if(r.aplicar && r.chosenCodigo){
+        if(!correcoes[r.rowIdx]) correcoes[r.rowIdx] = {};
+        correcoes[r.rowIdx][r.lado] = r.chosenCodigo;
+      }
+    });
+    return correcoes;
+  }
+  // valor final de débito/crédito de uma linha, aplicando por cima: 1) edição manual da
+  // auditoria, 2) correção vinda da Conferência, 3) valor original do TXT do cliente.
+  function finalDebitoCredito(idx, raw, correcoes){
+    const m = state.lanc.mapping;
+    const ov = state.lanc.auditOverride[idx] || {};
+    const corr = correcoes[idx] || {};
+    const debito = ov.debito !== undefined ? ov.debito : (corr.debito !== undefined ? corr.debito : (m.debito>=0 ? raw[m.debito] : ''));
+    const credito = ov.credito !== undefined ? ov.credito : (corr.credito !== undefined ? corr.credito : (m.credito>=0 ? raw[m.credito] : ''));
+    return { debito: debito||'', credito: credito||'' };
+  }
+  function isConflito(debito, credito){
+    return !!debito && !!credito && cleanCode(debito)===cleanCode(credito);
+  }
+
+  function runAuditoria(){
+    renderAuditoria();
+  }
+
+  function renderAuditoria(){
+    const correcoes = buildCorrecoesFromResultados();
+    const mostrarTodos = document.getElementById('auditMostrarTodos').checked;
+
+    let nConflitos = 0, nExcluidos = 0;
+    const idxConflitos = [];
+    state.lanc.rows.forEach((raw, idx)=>{
+      if(state.lanc.excluidos[idx]){ nExcluidos++; return; }
+      const {debito, credito} = finalDebitoCredito(idx, raw, correcoes);
+      if(isConflito(debito, credito)){ nConflitos++; idxConflitos.push(idx); }
+    });
+
+    document.getElementById('auditSummary').innerHTML = `
+      <div class="pill ${nConflitos>0?'pill-bad':'pill-ok'}">${nConflitos>0 ? nConflitos+' com débito = crédito' : 'Nenhum conflito encontrado ✓'}</div>
+      <div class="pill pill-total">${nExcluidos} excluído(s) do arquivo final</div>
+    `;
+
+    const idxList = mostrarTodos ? state.lanc.rows.map((_,i)=>i) : idxConflitos;
+    const table = document.getElementById('auditTable');
+    const emptyMsg = document.getElementById('auditEmpty');
+
+    if(idxList.length===0){
+      table.innerHTML = '';
+      emptyMsg.style.display = mostrarTodos ? 'none' : 'block';
+      return;
+    }
+    emptyMsg.style.display = 'none';
+
+    const m = state.lanc.mapping;
+    let html = '<thead><tr><th>Excluir</th><th>Data</th><th>Débito</th><th>Crédito</th><th>Valor</th><th>Histórico</th></tr></thead><tbody>';
+    idxList.forEach(idx=>{
+      const raw = state.lanc.rows[idx];
+      const {debito, credito} = finalDebitoCredito(idx, raw, correcoes);
+      const conflito = isConflito(debito, credito);
+      const excluido = !!state.lanc.excluidos[idx];
+      html += `<tr data-idx="${idx}" class="${conflito?'audit-conflict':''} ${excluido?'audit-excluded':''}">
+        <td><input type="checkbox" class="chk" data-role="excluir" ${excluido?'checked':''}></td>
+        <td class="mono">${m.data>=0 ? (raw[m.data]||'') : ''}</td>
+        <td><input type="text" class="mono audit-input" data-role="debito" value="${debito}" ${excluido?'disabled':''}></td>
+        <td><input type="text" class="mono audit-input" data-role="credito" value="${credito}" ${excluido?'disabled':''}></td>
+        <td class="mono">${m.valor>=0 ? formatCurrency(raw[m.valor]) : ''}</td>
+        <td class="hist-cell">${m.historico>=0 ? (raw[m.historico]||'') : ''}</td>
+      </tr>`;
+    });
+    html += '</tbody>';
+    table.innerHTML = html;
+
+    table.querySelectorAll('input[data-role="debito"], input[data-role="credito"]').forEach(inp=>{
+      inp.addEventListener('change', e=>{
+        const idx = parseInt(e.target.closest('tr').dataset.idx,10);
+        const role = e.target.dataset.role;
+        if(!state.lanc.auditOverride[idx]) state.lanc.auditOverride[idx] = {};
+        state.lanc.auditOverride[idx][role] = e.target.value.trim();
+        renderAuditoria();
+      });
+    });
+    table.querySelectorAll('input[data-role="excluir"]').forEach(chk=>{
+      chk.addEventListener('change', e=>{
+        const idx = parseInt(e.target.closest('tr').dataset.idx,10);
+        state.lanc.excluidos[idx] = e.target.checked;
+        renderAuditoria();
+      });
+    });
+  }
+
+  // ---------- STEP 8: exportar ----------
+  // Monta o TXT no layout de importação do Questor: sempre separado por vírgula,
+  // valor sempre com ponto nos centavos, uma linha por lançamento de entrada.
+  function exportQuestor(){
+    const delim = ',';
+    const m = state.lanc.mapping;
+    const sanitize = v => (v===undefined||v===null?'':v.toString().replace(/,/g,' ').replace(/\r?\n/g,' ').trim());
+    const correcoes = buildCorrecoesFromResultados();
+
+    // bloqueia a exportação se ainda houver lançamento (não excluído) com débito = crédito —
+    // o Questor rejeita o arquivo inteiro se tiver uma linha assim.
+    const idxsToExport = state.lanc.rows.map((_,i)=>i).filter(i=>!state.lanc.excluidos[i]);
+    const conflitantes = idxsToExport.filter(idx=>{
+      const {debito, credito} = finalDebitoCredito(idx, state.lanc.rows[idx], correcoes);
+      return isConflito(debito, credito);
+    });
+    if(conflitantes.length>0){
+      renderAuditoria();
+      showMsg('msgExport', `Exportação bloqueada: ${conflitantes.length} lançamento(s) ainda têm débito = crédito. Corrija ou exclua no passo 7 (Auditoria) antes de gerar o arquivo.`, 'err');
+      return;
+    }
+
+    const colIdx = Object.keys(state.output.mapping).map(Number).sort((a,b)=>a-b);
+    const dataLines = idxsToExport.map(idx=>{
+      const raw = state.lanc.rows[idx];
+      const {debito, credito} = finalDebitoCredito(idx, raw, correcoes);
+      return colIdx.map(i=>{
+        const cfg = state.output.mapping[i] || {type:'vazio'};
+        switch(cfg.type){
+          case 'data':      return m.data>=0 ? sanitize(raw[m.data]) : '';
+          case 'debito':    return sanitize(debito);
+          case 'credito':   return sanitize(credito);
+          case 'valor':     return m.valor>=0 ? formatValorQuestor(raw[m.valor]) : '0.00';
+          case 'descricao': return m.historico>=0 ? sanitize(raw[m.historico]) : '';
+          case 'fixo':      return sanitize(cfg.fixedValue);
+          default:          return '';
+        }
+      }).join(delim);
+    });
+
+    const lines = document.getElementById('chkHeader').checked
+      ? [state.output.header.join(delim)].concat(dataLines)
+      : dataLines;
+    const text = lines.join('\n');
+
+    const outEnc = document.getElementById('outEncodingSelect').value;
+    if(outEnc === 'windows-1252'){
+      download('lancamentos_questor.txt', encodeWindows1252(text), 'text/plain;charset=windows-1252');
+    } else {
+      download('lancamentos_questor.txt', text, 'text/plain;charset=utf-8');
+    }
+
+    // baixa a memória de fornecedores/clientes junto, para já ficar salva ao lado do TXT
+    const qtdMem = Object.keys(state.memoria).length;
+    if(qtdMem>0){
+      setTimeout(()=>{
+        exportMemoria();
+        showMsg('msgExport', `TXT baixado, junto com memoria_fornecedores.json (${qtdMem} vínculo(s)). Guarde os dois na pasta do cliente.`, 'ok');
+      }, 250);
+    } else {
+      showMsg('msgExport', 'TXT baixado. Nenhum vínculo de memória para salvar ainda nesta sessão.', 'ok');
+    }
+  }
+
+  function exportCsvReport(){
+    const header = ['Data','Papel','Lado','Historico','Nome','Valor','Conta_Original','Conta_Sugerida','Descricao_Conta','Confianca','Aplicado','Excluido_Auditoria'];
+    const lines = [header.join(';')];
+    state.resultados.forEach(r=>{
+      lines.push([
+        r.data, r.papel, r.lado, `"${(r.historico||'').replace(/"/g,'""')}"`, `"${(r.vendor||'').replace(/"/g,'""')}"`,
+        r.valor, r.contaAtual, r.chosenCodigo||'', `"${(r.chosenDescricao||'').replace(/"/g,'""')}"`,
+        r.confidence, r.aplicar ? 'SIM':'NAO', state.lanc.excluidos[r.rowIdx] ? 'SIM':'NAO'
+      ].join(';'));
+    });
+    download('relatorio_conferencia.csv', lines.join('\n'), 'text/csv;charset=utf-8');
+  }
+
+  function updateMemBadges(){
+    const n = Object.keys(state.memoria).length;
+    const label = n===1 ? '1 vínculo na memória' : `${n} vínculos na memória`;
+    ['memBadgeProcess','memBadgeExport'].forEach(id=>{
+      const el = document.getElementById(id);
+      if(!el) return;
+      el.textContent = label;
+      el.classList.toggle('empty', n===0);
+    });
+  }
+  function exportMemoria(){
+    download('memoria_fornecedores.json', JSON.stringify(state.memoria, null, 2), 'application/json');
+  }
+  function importMemoria(json){
+    try{
+      const data = JSON.parse(json);
+      Object.assign(state.memoria, data);
+      updateMemBadges();
+      showMsg('msgProcess', `Memória importada: ${Object.keys(data).length} vínculo(s). Clique em Processar para aplicá-los.`, 'ok');
+    }catch(e){
+      showMsg('msgProcess', 'Arquivo de memória inválido.', 'err');
+    }
+  }
+
+  // ---------- wiring ----------
+  document.getElementById('btnLoadLanc').addEventListener('click', ()=> loadLancFromText(document.getElementById('lancText').value));
+  document.getElementById('lancFile').addEventListener('change', e=>{
+    const f = e.target.files[0]; if(!f) return;
+    lancLastFile = f;
+    readFileWithEncoding(f, document.getElementById('lancEncoding').value, text=>{
+      document.getElementById('lancText').value = text;
+      loadLancFromText(text);
+    });
+  });
+  document.getElementById('lancEncoding').addEventListener('change', ()=>{
+    if(!lancLastFile) return;
+    readFileWithEncoding(lancLastFile, document.getElementById('lancEncoding').value, text=>{
+      document.getElementById('lancText').value = text;
+      loadLancFromText(text);
+    });
+  });
+
+  document.getElementById('btnLoadPlano').addEventListener('click', ()=> loadPlanoFromText(document.getElementById('planoText').value));
+  document.getElementById('planoFile').addEventListener('change', e=>{
+    const f = e.target.files[0]; if(!f) return;
+    planoLastFile = f;
+    readFileWithEncoding(f, document.getElementById('planoEncoding').value, text=>{
+      document.getElementById('planoText').value = text;
+      loadPlanoFromText(text);
+    });
+  });
+  document.getElementById('planoEncoding').addEventListener('change', ()=>{
+    if(!planoLastFile) return;
+    readFileWithEncoding(planoLastFile, document.getElementById('planoEncoding').value, text=>{
+      document.getElementById('planoText').value = text;
+      loadPlanoFromText(text);
+    });
+  });
+
+  document.getElementById('btnLoadOutput').addEventListener('click', ()=> loadOutputTemplate(document.getElementById('outputText').value));
+  document.getElementById('outputFile').addEventListener('change', e=>{
+    const f = e.target.files[0]; if(!f) return;
+    outputLastFile = f;
+    readFileWithEncoding(f, document.getElementById('outputEncoding').value, text=>{
+      document.getElementById('outputText').value = text;
+      loadOutputTemplate(text);
+    });
+  });
+  document.getElementById('outputEncoding').addEventListener('change', ()=>{
+    if(!outputLastFile) return;
+    readFileWithEncoding(outputLastFile, document.getElementById('outputEncoding').value, text=>{
+      document.getElementById('outputText').value = text;
+      loadOutputTemplate(text);
+    });
+  });
+  document.getElementById('btnResetOutput').addEventListener('click', ()=>{
+    initDefaultOutput();
+    renderOutputMapping();
+    document.getElementById('outputPreviewWrap').style.display='none';
+    document.getElementById('outputText').value='';
+    showMsg('msgOutput','Modelo padrão restaurado.','ok');
+  });
+
+  document.getElementById('contaGenericaForn').addEventListener('input', updateProcessButton);
+  document.getElementById('contaGenericaCli').addEventListener('input', updateProcessButton);
+  document.getElementById('btnProcess').addEventListener('click', process);
+
+  document.getElementById('btnRunAudit').addEventListener('click', runAuditoria);
+  document.getElementById('auditMostrarTodos').addEventListener('change', renderAuditoria);
+
+  document.getElementById('filtroBusca').addEventListener('input', e=>{
+    state.filtro.busca = e.target.value;
+    renderResults();
+  });
+  document.getElementById('filtroPapel').addEventListener('change', e=>{
+    state.filtro.papel = e.target.value;
+    renderResults();
+  });
+  document.getElementById('filtroConfianca').addEventListener('change', e=>{
+    state.filtro.confianca = e.target.value;
+    renderResults();
+  });
+  document.getElementById('filtroAplicar').addEventListener('change', e=>{
+    state.filtro.aplicar = e.target.value;
+    renderResults();
+  });
+  document.getElementById('btnLimparFiltro').addEventListener('click', ()=>{
+    state.filtro = { busca:'', papel:'todos', confianca:'todos', aplicar:'todos' };
+    syncFiltroInputs();
+    renderResults();
+  });
+
+  document.getElementById('btnImportMem').addEventListener('click', ()=> document.getElementById('memFile').click());
+  document.getElementById('memFile').addEventListener('change', e=>{
+    const f = e.target.files[0]; if(!f) return;
+    const reader = new FileReader();
+    reader.onload = ev=> importMemoria(ev.target.result);
+    reader.readAsText(f,'utf-8');
+  });
+
+  document.getElementById('btnExportTxt').addEventListener('click', exportQuestor);
+  document.getElementById('btnExportCsv').addEventListener('click', exportCsvReport);
+  document.getElementById('btnExportMem').addEventListener('click', exportMemoria);
+
+  // inicializa o modelo de saída Questor com o padrão pronto para uso
+  initDefaultOutput();
+  renderOutputMapping();
+  updateMemBadges();
+
+})();
+</script>
+</body>
+</html>

@@ -71,6 +71,11 @@
   .pill-ok{background:var(--ok-bg);color:var(--ok);}
   .pill-warn{background:var(--warn-bg);color:var(--warn);}
   .pill-bad{background:var(--bad-bg);color:var(--bad);}
+  .pill-manual{background:var(--mem-bg);color:var(--mem);}
+  .audit-conflict{background:var(--bad-bg);}
+  .audit-excluded{opacity:0.4;}
+  .audit-excluded input[type=text]{text-decoration:line-through;}
+  .audit-input{width:110px;}
   .filter-bar{margin-left:32px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px;padding-top:14px;border-top:1px solid var(--border);}
   .filter-bar input[type=text]{max-width:240px;}
   .filter-bar select{width:auto;max-width:190px;}
@@ -230,7 +235,7 @@
   <!-- STEP 5 -->
   <div class="card" id="resultsCard" style="display:none;">
     <h2><span class="step-num">6</span> Conferência</h2>
-    <p class="hint">Revise as sugestões. Desmarque para manter a conta genérica, ou digite/selecione outra conta do plano — a lista sugere conforme você digita.</p>
+    <p class="hint">Revise as sugestões. Desmarque para manter a conta genérica, ou digite/selecione outra conta do plano — a lista sugere conforme você digita. Para despesas diretas sem fornecedor/cliente (ex: tarifas, impostos), digite direto o código da conta de despesa — não precisa estar na lista.</p>
     <div class="summary-bar" id="summaryBar"></div>
     <div class="filter-bar" id="filterBar">
       <input type="text" id="filtroBusca" placeholder="Buscar por nome ou histórico...">
@@ -243,6 +248,7 @@
         <option value="todos">Todas as confianças</option>
         <option value="alta">Só Alta</option>
         <option value="media">Só Média</option>
+        <option value="manual">Só Manual</option>
         <option value="sem">Só Sem sugestão</option>
       </select>
       <select id="filtroAplicar">
@@ -260,9 +266,26 @@
     <datalist id="dlPlanoCli"></datalist>
   </div>
 
-  <!-- STEP 6 -->
+  <!-- STEP 7 -->
+  <div class="card" id="auditCard" style="display:none;">
+    <h2><span class="step-num">7</span> Auditoria antes de exportar</h2>
+    <p class="hint">O Questor rejeita lançamentos com a mesma conta no débito e no crédito. Esta auditoria varre <strong>todos</strong> os lançamentos do arquivo (não só os que a ferramenta corrigiu), aponta esses conflitos e deixa corrigir ou excluir o lançamento aqui mesmo. O download do TXT fica bloqueado enquanto houver conflito pendente.</p>
+    <div class="btn-row">
+      <button class="btn btn-primary btn-sm" id="btnRunAudit">Rodar auditoria</button>
+      <label style="display:flex;align-items:center;gap:7px;text-transform:none;font-weight:500;color:var(--text);font-size:13px;">
+        <input type="checkbox" class="chk" id="auditMostrarTodos"> Mostrar todos os lançamentos (não só os conflitos)
+      </label>
+    </div>
+    <div class="summary-bar" id="auditSummary"></div>
+    <p class="empty-state" id="auditEmpty" style="display:none;">Nenhum conflito de débito = crédito encontrado. ✓</p>
+    <div class="results-wrap">
+      <table id="auditTable"></table>
+    </div>
+  </div>
+
+  <!-- STEP 8 -->
   <div class="card" id="exportCard" style="display:none;">
-    <h2><span class="step-num">7</span> Exportar</h2>
+    <h2><span class="step-num">8</span> Exportar</h2>
     <p class="hint">Gera o TXT no layout de importação do Questor (separado por vírgula, centavos com ponto), já com as contas corrigidas nas linhas aprovadas.</p>
     <div class="row" style="margin-bottom:4px;">
       <label style="display:flex;align-items:center;gap:7px;text-transform:none;font-weight:500;color:var(--text);">
@@ -297,7 +320,7 @@
   "use strict";
 
   const state = {
-    lanc: { header:[], rows:[], delim:'\t', mapping:{data:-1,debito:-1,credito:-1,valor:-1,historico:-1,cnpj:-1} },
+    lanc: { header:[], rows:[], delim:'\t', mapping:{data:-1,debito:-1,credito:-1,valor:-1,historico:-1,cnpj:-1}, excluidos:{}, auditOverride:{} },
     plano: { header:[], rows:[], delim:'\t', mapping:{codigoForn:-1,codigoCli:-1,descricao:-1,cnpj:-1} },
     output: { header:[], mapping:{} }, // layout de saída Questor: coluna -> {type, fixedValue}
     memoria: {},   // normalizedVendorName -> {codigo, descricao}
@@ -346,6 +369,8 @@
       .trim();
   }
   function onlyDigits(s){ return (s||'').toString().replace(/\D/g,''); }
+  // remove pontos de milhar (ex: copiado do relatório "500.653") para comparar contas
+  function cleanCode(s){ return (s||'').toString().replace(/\./g,'').trim(); }
   function guessCol(headers, keywords){
     for(let i=0;i<headers.length;i++){
       const h = normalize(headers[i]);
@@ -428,6 +453,8 @@
   // ---------- STEP 2: lançamentos ----------
   function loadLancFromText(text){
     if(!text || !text.trim()){ showMsg('msgLanc','Cole o TXT ou selecione um arquivo antes de carregar.','err'); return; }
+    state.lanc.excluidos = {};
+    state.lanc.auditOverride = {};
     const delim = detectDelimiter(text);
     const rows = parseDelimited(text, delim);
     if(rows.length < 1){ showMsg('msgLanc','Não foi possível identificar linhas de dados.','err'); return; }
@@ -685,9 +712,6 @@
   // ---------- STEP 5: processar ----------
   function process(){
     state.filtro = { busca:'', papel:'todos', confianca:'todos', aplicar:'todos' };
-    // remove eventuais pontos de milhar (ex: copiado do relatório "500.653") para comparar
-    // com os códigos crus do TXT de lançamentos.
-    const cleanCode = s => (s||'').toString().replace(/\./g,'').trim();
     const contaForn = cleanCode(document.getElementById('contaGenericaForn').value);
     const contaCli  = cleanCode(document.getElementById('contaGenericaCli').value);
     const m = state.lanc.mapping, pm = state.plano.mapping;
@@ -785,7 +809,9 @@
     const nCli = state.resultados.filter(r=>r.papel==='cliente').length;
     showMsg('msgProcess', `Processado: ${nForn} lançamento(s) de Fornecedores e ${nCli} de Clientes.`, 'ok');
     document.getElementById('resultsCard').style.display='block';
+    document.getElementById('auditCard').style.display='block';
     document.getElementById('exportCard').style.display='block';
+    runAuditoria();
   }
 
   function buildDatalist(planoForn, planoCli){
@@ -795,7 +821,7 @@
 
   function badgeFor(conf){
     const map = {
-      alta:['badge-ok','Alta'], media:['badge-warn','Média'], sem:['badge-bad','Sem sugestão']
+      alta:['badge-ok','Alta'], media:['badge-warn','Média'], manual:['badge-mem','Manual'], sem:['badge-bad','Sem sugestão']
     };
     return map[conf] || map.sem;
   }
@@ -846,7 +872,7 @@
         <td>
           <div class="diff">
             <span class="old">${r.contaAtual}</span><span class="arrow">→</span>
-            <input type="text" class="chosen-input" data-role="chosen" list="${dlId}" value="${chosenDisplay}" placeholder="Selecionar conta...">
+            <input type="text" class="chosen-input" data-role="chosen" list="${dlId}" value="${chosenDisplay}" placeholder="Selecionar conta ou digitar cód. de despesa...">
           </div>
         </td>
         <td><span class="badge ${badgeClass}" data-role="badge">${badgeLabel}</span></td>
@@ -867,33 +893,45 @@
         const tr = e.target.closest('tr');
         const i = parseInt(tr.dataset.i,10);
         const val = e.target.value.trim();
-        const parts = val.split(' — ');
         const r = state.resultados[i];
-        if(parts.length>=2){
-          const codigo = parts[0].trim();
-          const descricao = parts.slice(1).join(' — ').trim();
-          r.chosenCodigo = codigo;
-          r.chosenDescricao = descricao;
-          r.confidence = 'alta';
-          r.aplicar = true;
-          state.memoria[r.memKey] = {codigo, descricao};
-          updateMemBadges();
-          // aplica automaticamente a outras linhas do mesmo fornecedor/cliente (mesmo papel) ainda sem escolha manual confirmada
-          state.resultados.forEach((other,j)=>{
-            if(j!==i && other.memKey===r.memKey && other.confidence!=='alta'){
-              other.chosenCodigo = codigo; other.chosenDescricao = descricao;
-              other.confidence='alta'; other.aplicar=true;
-            }
-          });
-          renderResults();
-        } else {
+
+        if(!val){
           r.chosenCodigo=''; r.chosenDescricao=''; r.aplicar=false;
           const tr2 = table.querySelector(`tr[data-i="${i}"]`);
           if(tr2){
             tr2.querySelector('input[data-role="aplicar"]').checked=false;
             tr2.querySelector('input[data-role="aplicar"]').disabled=true;
           }
+          return;
         }
+
+        const parts = val.split(' — ');
+        let codigo, descricao, confidence;
+        if(parts.length>=2){
+          // escolhido da lista de fornecedores/clientes
+          codigo = parts[0].trim();
+          descricao = parts.slice(1).join(' — ').trim();
+          confidence = 'alta';
+        } else {
+          // código digitado direto — ex: conta de despesa para lançamento sem fornecedor/cliente
+          codigo = val;
+          descricao = '(informado manualmente)';
+          confidence = 'manual';
+        }
+        r.chosenCodigo = codigo;
+        r.chosenDescricao = descricao;
+        r.confidence = confidence;
+        r.aplicar = true;
+        state.memoria[r.memKey] = {codigo, descricao};
+        updateMemBadges();
+        // aplica automaticamente a outras linhas do mesmo fornecedor/cliente (mesmo papel) ainda sem escolha confirmada
+        state.resultados.forEach((other,j)=>{
+          if(j!==i && other.memKey===r.memKey && other.confidence!=='alta' && other.confidence!=='manual'){
+            other.chosenCodigo = codigo; other.chosenDescricao = descricao;
+            other.confidence = confidence; other.aplicar = true;
+          }
+        });
+        renderResults();
       });
     });
     table.querySelectorAll('input[data-role="aplicar"]').forEach(chk=>{
@@ -913,6 +951,7 @@
     const nCli = state.resultados.filter(r=>r.papel==='cliente').length;
     const alta = state.resultados.filter(r=>r.confidence==='alta').length;
     const media = state.resultados.filter(r=>r.confidence==='media').length;
+    const manual = state.resultados.filter(r=>r.confidence==='manual').length;
     const sem = state.resultados.filter(r=>r.confidence==='sem').length;
     const f = state.filtro;
     const noFilterAtivo = f.papel==='todos' && f.confianca==='todos';
@@ -923,6 +962,7 @@
       <div class="pill pill-total${cls('papel','cliente')}" data-filter-type="papel" data-filter-value="cliente">Clientes <span class="n">${nCli}</span></div>
       <div class="pill pill-ok${cls('confianca','alta')}" data-filter-type="confianca" data-filter-value="alta">Alta confiança <span class="n">${alta}</span></div>
       <div class="pill pill-warn${cls('confianca','media')}" data-filter-type="confianca" data-filter-value="media">Média confiança <span class="n">${media}</span></div>
+      <div class="pill pill-manual${cls('confianca','manual')}" data-filter-type="confianca" data-filter-value="manual">Manual <span class="n">${manual}</span></div>
       <div class="pill pill-bad${cls('confianca','sem')}" data-filter-type="confianca" data-filter-value="sem">Sem sugestão <span class="n">${sem}</span></div>
     `;
     document.getElementById('summaryBar').querySelectorAll('.pill').forEach(el=>{
@@ -939,16 +979,10 @@
     });
   }
 
-  // ---------- STEP 7: exportar ----------
-  // Monta o TXT no layout de importação do Questor: sempre separado por vírgula,
-  // valor sempre com ponto nos centavos, uma linha por lançamento de entrada.
-  function exportQuestor(){
-    const delim = ',';
-    const m = state.lanc.mapping;
-    const sanitize = v => (v===undefined||v===null?'':v.toString().replace(/,/g,' ').replace(/\r?\n/g,' ').trim());
-
-    // guarda, por linha, o novo código a aplicar em cada lado (débito e/ou crédito) —
-    // o mesmo lançamento pode até ter correção nos dois lados em cenários de estorno cruzado
+  // ---------- STEP 7: auditoria ----------
+  // guarda, por linha, o novo código a aplicar em cada lado (débito e/ou crédito) vindo da
+  // Conferência — o mesmo lançamento pode ter correção nos dois lados em estorno cruzado.
+  function buildCorrecoesFromResultados(){
     const correcoes = {};
     state.resultados.forEach(r=>{
       if(r.aplicar && r.chosenCodigo){
@@ -956,16 +990,123 @@
         correcoes[r.rowIdx][r.lado] = r.chosenCodigo;
       }
     });
+    return correcoes;
+  }
+  // valor final de débito/crédito de uma linha, aplicando por cima: 1) edição manual da
+  // auditoria, 2) correção vinda da Conferência, 3) valor original do TXT do cliente.
+  function finalDebitoCredito(idx, raw, correcoes){
+    const m = state.lanc.mapping;
+    const ov = state.lanc.auditOverride[idx] || {};
+    const corr = correcoes[idx] || {};
+    const debito = ov.debito !== undefined ? ov.debito : (corr.debito !== undefined ? corr.debito : (m.debito>=0 ? raw[m.debito] : ''));
+    const credito = ov.credito !== undefined ? ov.credito : (corr.credito !== undefined ? corr.credito : (m.credito>=0 ? raw[m.credito] : ''));
+    return { debito: debito||'', credito: credito||'' };
+  }
+  function isConflito(debito, credito){
+    return !!debito && !!credito && cleanCode(debito)===cleanCode(credito);
+  }
+
+  function runAuditoria(){
+    renderAuditoria();
+  }
+
+  function renderAuditoria(){
+    const correcoes = buildCorrecoesFromResultados();
+    const mostrarTodos = document.getElementById('auditMostrarTodos').checked;
+
+    let nConflitos = 0, nExcluidos = 0;
+    const idxConflitos = [];
+    state.lanc.rows.forEach((raw, idx)=>{
+      if(state.lanc.excluidos[idx]){ nExcluidos++; return; }
+      const {debito, credito} = finalDebitoCredito(idx, raw, correcoes);
+      if(isConflito(debito, credito)){ nConflitos++; idxConflitos.push(idx); }
+    });
+
+    document.getElementById('auditSummary').innerHTML = `
+      <div class="pill ${nConflitos>0?'pill-bad':'pill-ok'}">${nConflitos>0 ? nConflitos+' com débito = crédito' : 'Nenhum conflito encontrado ✓'}</div>
+      <div class="pill pill-total">${nExcluidos} excluído(s) do arquivo final</div>
+    `;
+
+    const idxList = mostrarTodos ? state.lanc.rows.map((_,i)=>i) : idxConflitos;
+    const table = document.getElementById('auditTable');
+    const emptyMsg = document.getElementById('auditEmpty');
+
+    if(idxList.length===0){
+      table.innerHTML = '';
+      emptyMsg.style.display = mostrarTodos ? 'none' : 'block';
+      return;
+    }
+    emptyMsg.style.display = 'none';
+
+    const m = state.lanc.mapping;
+    let html = '<thead><tr><th>Excluir</th><th>Data</th><th>Débito</th><th>Crédito</th><th>Valor</th><th>Histórico</th></tr></thead><tbody>';
+    idxList.forEach(idx=>{
+      const raw = state.lanc.rows[idx];
+      const {debito, credito} = finalDebitoCredito(idx, raw, correcoes);
+      const conflito = isConflito(debito, credito);
+      const excluido = !!state.lanc.excluidos[idx];
+      html += `<tr data-idx="${idx}" class="${conflito?'audit-conflict':''} ${excluido?'audit-excluded':''}">
+        <td><input type="checkbox" class="chk" data-role="excluir" ${excluido?'checked':''}></td>
+        <td class="mono">${m.data>=0 ? (raw[m.data]||'') : ''}</td>
+        <td><input type="text" class="mono audit-input" data-role="debito" value="${debito}" ${excluido?'disabled':''}></td>
+        <td><input type="text" class="mono audit-input" data-role="credito" value="${credito}" ${excluido?'disabled':''}></td>
+        <td class="mono">${m.valor>=0 ? formatCurrency(raw[m.valor]) : ''}</td>
+        <td class="hist-cell">${m.historico>=0 ? (raw[m.historico]||'') : ''}</td>
+      </tr>`;
+    });
+    html += '</tbody>';
+    table.innerHTML = html;
+
+    table.querySelectorAll('input[data-role="debito"], input[data-role="credito"]').forEach(inp=>{
+      inp.addEventListener('change', e=>{
+        const idx = parseInt(e.target.closest('tr').dataset.idx,10);
+        const role = e.target.dataset.role;
+        if(!state.lanc.auditOverride[idx]) state.lanc.auditOverride[idx] = {};
+        state.lanc.auditOverride[idx][role] = e.target.value.trim();
+        renderAuditoria();
+      });
+    });
+    table.querySelectorAll('input[data-role="excluir"]').forEach(chk=>{
+      chk.addEventListener('change', e=>{
+        const idx = parseInt(e.target.closest('tr').dataset.idx,10);
+        state.lanc.excluidos[idx] = e.target.checked;
+        renderAuditoria();
+      });
+    });
+  }
+
+  // ---------- STEP 8: exportar ----------
+  // Monta o TXT no layout de importação do Questor: sempre separado por vírgula,
+  // valor sempre com ponto nos centavos, uma linha por lançamento de entrada.
+  function exportQuestor(){
+    const delim = ',';
+    const m = state.lanc.mapping;
+    const sanitize = v => (v===undefined||v===null?'':v.toString().replace(/,/g,' ').replace(/\r?\n/g,' ').trim());
+    const correcoes = buildCorrecoesFromResultados();
+
+    // bloqueia a exportação se ainda houver lançamento (não excluído) com débito = crédito —
+    // o Questor rejeita o arquivo inteiro se tiver uma linha assim.
+    const idxsToExport = state.lanc.rows.map((_,i)=>i).filter(i=>!state.lanc.excluidos[i]);
+    const conflitantes = idxsToExport.filter(idx=>{
+      const {debito, credito} = finalDebitoCredito(idx, state.lanc.rows[idx], correcoes);
+      return isConflito(debito, credito);
+    });
+    if(conflitantes.length>0){
+      renderAuditoria();
+      showMsg('msgExport', `Exportação bloqueada: ${conflitantes.length} lançamento(s) ainda têm débito = crédito. Corrija ou exclua no passo 7 (Auditoria) antes de gerar o arquivo.`, 'err');
+      return;
+    }
 
     const colIdx = Object.keys(state.output.mapping).map(Number).sort((a,b)=>a-b);
-    const dataLines = state.lanc.rows.map((raw, idx)=>{
-      const corr = correcoes[idx] || {};
+    const dataLines = idxsToExport.map(idx=>{
+      const raw = state.lanc.rows[idx];
+      const {debito, credito} = finalDebitoCredito(idx, raw, correcoes);
       return colIdx.map(i=>{
         const cfg = state.output.mapping[i] || {type:'vazio'};
         switch(cfg.type){
           case 'data':      return m.data>=0 ? sanitize(raw[m.data]) : '';
-          case 'debito':    return sanitize(corr.debito || raw[m.debito]);
-          case 'credito':   return m.credito>=0 ? sanitize(corr.credito || raw[m.credito]) : '';
+          case 'debito':    return sanitize(debito);
+          case 'credito':   return sanitize(credito);
           case 'valor':     return m.valor>=0 ? formatValorQuestor(raw[m.valor]) : '0.00';
           case 'descricao': return m.historico>=0 ? sanitize(raw[m.historico]) : '';
           case 'fixo':      return sanitize(cfg.fixedValue);
@@ -999,13 +1140,13 @@
   }
 
   function exportCsvReport(){
-    const header = ['Data','Papel','Lado','Historico','Nome','Valor','Conta_Original','Conta_Sugerida','Descricao_Conta','Confianca','Aplicado'];
+    const header = ['Data','Papel','Lado','Historico','Nome','Valor','Conta_Original','Conta_Sugerida','Descricao_Conta','Confianca','Aplicado','Excluido_Auditoria'];
     const lines = [header.join(';')];
     state.resultados.forEach(r=>{
       lines.push([
         r.data, r.papel, r.lado, `"${(r.historico||'').replace(/"/g,'""')}"`, `"${(r.vendor||'').replace(/"/g,'""')}"`,
         r.valor, r.contaAtual, r.chosenCodigo||'', `"${(r.chosenDescricao||'').replace(/"/g,'""')}"`,
-        r.confidence, r.aplicar ? 'SIM':'NAO'
+        r.confidence, r.aplicar ? 'SIM':'NAO', state.lanc.excluidos[r.rowIdx] ? 'SIM':'NAO'
       ].join(';'));
     });
     download('relatorio_conferencia.csv', lines.join('\n'), 'text/csv;charset=utf-8');
@@ -1097,6 +1238,9 @@
   document.getElementById('contaGenericaForn').addEventListener('input', updateProcessButton);
   document.getElementById('contaGenericaCli').addEventListener('input', updateProcessButton);
   document.getElementById('btnProcess').addEventListener('click', process);
+
+  document.getElementById('btnRunAudit').addEventListener('click', runAuditoria);
+  document.getElementById('auditMostrarTodos').addEventListener('change', renderAuditoria);
 
   document.getElementById('filtroBusca').addEventListener('input', e=>{
     state.filtro.busca = e.target.value;
