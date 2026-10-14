@@ -72,7 +72,29 @@
   .pill-warn{background:var(--warn-bg);color:var(--warn);}
   .pill-bad{background:var(--bad-bg);color:var(--bad);}
   .pill-manual{background:var(--mem-bg);color:var(--mem);}
+  .conta-hint{font-size:12px;color:var(--muted);margin-top:5px;max-width:340px;min-height:16px;line-height:1.4;}
+  .conta-hint.warn{color:var(--bad);font-weight:600;}
+  .conta-hint a{color:var(--blue-dk);font-weight:600;text-decoration:underline;cursor:pointer;}
   .audit-conflict{background:var(--bad-bg);}
+  .audit-bad{border-color:var(--bad)!important;color:var(--bad);font-weight:700;}
+  .audit-prob{font-size:12px;color:var(--bad);font-weight:600;min-width:160px;}
+  .guia{margin:12px 0 4px 32px;border:1px solid #CFE0F5;border-left:4px solid var(--blue);background:#F6FAFF;border-radius:8px;font-size:13px;line-height:1.6;color:var(--text);}
+  .guia>summary{cursor:pointer;padding:10px 14px;font-weight:700;color:var(--blue-dk);list-style:none;display:flex;align-items:center;gap:8px;}
+  .guia>summary::-webkit-details-marker{display:none;}
+  .guia>summary::before{content:'▸';font-size:12px;transition:transform .15s;}
+  .guia[open]>summary::before{transform:rotate(90deg);}
+  .guia .guia-body{padding:0 16px 14px;}
+  .guia h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--navy);}
+  .guia ul,.guia ol{margin:4px 0 4px 18px;padding:0;}
+  .guia li{margin:3px 0;}
+  .guia .ex{font-family:var(--mono);font-size:11.5px;background:#fff;border:1px solid var(--border);border-radius:6px;padding:8px 10px;margin:6px 0;overflow-x:auto;white-space:pre;line-height:1.5;}
+  .guia .tag{display:inline-block;font-size:10.5px;font-weight:800;border-radius:10px;padding:1px 8px;margin-left:6px;vertical-align:1px;}
+  .guia .tag.obr{background:var(--bad-bg);color:var(--bad);}
+  .guia .tag.opc{background:#EEF1F6;color:var(--muted);}
+  .guia .tag.rec{background:var(--warn-bg);color:var(--warn);}
+  .guia .doc{border:1px solid var(--border);background:#fff;border-radius:8px;padding:10px 14px;margin:10px 0;}
+  .guia .doc>b{color:var(--navy);}
+  .guia .aviso{background:var(--warn-bg);color:var(--warn);border-radius:6px;padding:7px 10px;margin:8px 0;font-weight:600;}
   .audit-excluded{opacity:0.4;}
   .audit-excluded input[type=text]{text-decoration:line-through;}
   .audit-input{width:110px;}
@@ -120,15 +142,37 @@
   <!-- STEP 1 -->
   <div class="card">
     <h2><span class="step-num">1</span> Configuração</h2>
+    <details class="guia" open>
+      <summary>Orientação: o que informar neste passo (nenhum arquivo)</summary>
+      <div class="guia-body">
+        <h4>Para que serve</h4>
+        <p>O sistema do cliente, quando não sabe a conta do fornecedor ou do cliente, lança tudo numa conta “caixa de passagem”: <strong>FORNECEDORES DIVERSOS</strong> (no débito dos pagamentos) e <strong>CLIENTES DIVERSOS</strong> (no crédito dos recebimentos). A ferramenta procura os lançamentos que usam essas duas contas e sugere a conta correta de cada fornecedor/cliente. Por isso ela precisa saber <em>qual é o código dessas duas contas</em> no plano de contas da empresa.</p>
+        <h4>O que digitar</h4>
+        <ul>
+          <li><strong>Fornecedores Diversos:</strong> o código analítico da conta (ex.: <span class="mono">4698</span>), usado no <strong>débito</strong>.</li>
+          <li><strong>Clientes Diversos:</strong> o código analítico da conta (ex.: <span class="mono">1520</span>), usado no <strong>crédito</strong>.</li>
+          <li>Basta preencher uma delas se o arquivo só tiver pagamentos ou só recebimentos. Em estornos, a ferramenta confere o lado oposto sozinha.</li>
+          <li>Digite só o número, sem pontos. Nunca use conta <strong>sintética</strong> (agrupadora, como “1 ATIVO”): o Questor não recebe lançamento nela.</li>
+        </ul>
+        <h4>Onde achar o código</h4>
+        <ul>
+          <li>No <strong>Plano de Contas Específico</strong> da empresa (arquivo CSV do passo 3), procure a conta chamada “FORNECEDORES DIVERSOS” / “CLIENTES DIVERSOS”.</li>
+          <li>Ou, no TXT do cliente (passo 2), é o código que mais se repete no débito dos pagamentos a fornecedores.</li>
+          <li>Dica: carregue o passo 3 primeiro. Aí, com o campo vazio, a ferramenta mostra as contas “DIVERSOS” do plano como atalhos clicáveis e, ao digitar um código, confirma o nome da conta. Se o código não existir no plano, aparece um aviso em vermelho.</li>
+        </ul>
+      </div>
+    </details>
     <p class="hint">Informe os códigos das contas genéricas a corrigir. Fornecedores é buscado no <strong>débito</strong> e Clientes no <strong>crédito</strong> — em casos de estorno, a ferramenta também verifica o lado oposto automaticamente. Deixe em branco a que não usar.</p>
     <div class="row">
       <div class="field">
         <label for="contaGenericaForn">Código da conta "Fornecedores Diversos"</label>
         <input type="text" id="contaGenericaForn" class="code-input" placeholder="ex: 4698">
+        <div class="conta-hint" id="hintContaForn"></div>
       </div>
       <div class="field">
         <label for="contaGenericaCli">Código da conta "Clientes Diversos"</label>
         <input type="text" id="contaGenericaCli" class="code-input" placeholder="ex: 1520">
+        <div class="conta-hint" id="hintContaCli"></div>
       </div>
     </div>
   </div>
@@ -136,6 +180,38 @@
   <!-- STEP 2 -->
   <div class="card">
     <h2><span class="step-num">2</span> Lançamentos (TXT do sistema do cliente)</h2>
+    <details class="guia" open>
+      <summary>Orientação: qual arquivo anexar neste passo</summary>
+      <div class="guia-body">
+        <div class="doc"><b>Arquivo do sistema do CLIENTE</b> <span class="tag obr">OBRIGATÓRIO</span><br>
+          É o TXT já formatado que o <strong>sistema financeiro do próprio cliente</strong> exporta, com um lançamento por linha e as contas do Questor já preenchidas no débito e no crédito. <strong>Não é um arquivo do Questor.</strong></div>
+        <h4>Colunas necessárias</h4>
+        <ul>
+          <li><strong>Data</strong> do lançamento (dd/mm/aaaa). <span class="tag obr">OBRIGATÓRIA</span></li>
+          <li><strong>Débito</strong> e <strong>Crédito</strong>: códigos das contas do Questor. <span class="tag obr">OBRIGATÓRIAS</span></li>
+          <li><strong>Valor</strong>, só o número (ex.: <span class="mono">135.90</span> ou <span class="mono">135,90</span>), sem “R$”. <span class="tag obr">OBRIGATÓRIA</span></li>
+          <li><strong>Histórico/Descrição</strong> em texto, contendo o nome do fornecedor ou cliente (ex.: “01/07/2026 - 1 - NEW INFORMÁTICA JOINVILLE LTDA”). Vai também para a descrição do lançamento no Questor. <span class="tag obr">OBRIGATÓRIA</span></li>
+          <li><strong>CNPJ/CPF</strong> do fornecedor/cliente. <span class="tag rec">RECOMENDADA</span> Com o CNPJ a conta é encontrada com certeza; sem ele a ferramenta compara só pelo nome, que é menos seguro.</li>
+          <li>As demais colunas (Tipo, ordem, centro de custo, sub conta, informações adicionais...) são ignoradas.</li>
+        </ul>
+        <h4>Formato do arquivo</h4>
+        <ul>
+          <li>Texto simples (.txt ou .csv), separado por <strong>TAB</strong>, ponto e vírgula ou vírgula. O separador é detectado sozinho.</li>
+          <li>A <strong>primeira linha deve ser o cabeçalho</strong> (nomes das colunas). Se vier sem cabeçalho, a ferramenta reconhece que a 1ª linha já é lançamento e a mantém; nesse caso confira o mapeamento das colunas.</li>
+          <li>Se o cabeçalho estiver deslocado em relação às linhas (comum nesse sistema), o alinhamento é corrigido automaticamente pela coluna de data.</li>
+          <li>Não abra e salve o arquivo no Excel antes de carregar: ele pode alterar datas, valores e acentos.</li>
+        </ul>
+        <h4>Exemplo de linhas do cliente</h4>
+        <div class="ex">Tipo  ordem  data        debito  credito  valor    histórico  descrição                       ...  Cnpj/CFP
+E     1      01/07/2026  4698    49       135.90   0          01 07 2026 - 1 - TARIFAS BANCARIAS
+B     3      01/07/2026  4548    11       6365.75  0          04/2/26 A 04/02/27 - 5 - KOVR SEGURADORA SA   ...  42366302000128</div>
+        <h4>Depois de carregar</h4>
+        <ul>
+          <li>Confira nos seletores abaixo se <em>Data, Débito, Crédito, Valor, Histórico e CNPJ</em> apontam para as colunas certas e olhe a prévia.</li>
+          <li>Acentos trocados por “�” (ex.: SEGURAN�A)? Escolha <strong>Windows-1252</strong> na codificação e carregue de novo.</li>
+        </ul>
+      </div>
+    </details>
     <p class="hint">Cole o conteúdo do TXT exportado do sistema do cliente ou carregue o arquivo. A primeira linha deve ser o cabeçalho.</p>
     <div class="row" style="margin-bottom:10px;">
       <div class="field" style="flex:1;min-width:280px;">
@@ -164,10 +240,40 @@
   <!-- STEP 3 -->
   <div class="card">
     <h2><span class="step-num">3</span> Plano de contas do cliente</h2>
-    <p class="hint">Cole ou carregue a lista de contas analíticas (código, descrição, CNPJ e, se houver, o Tipo). Como o mesmo CNPJ pode ter um código como Cliente e outro como Fornecedor, mapear a coluna Tipo evita misturar as duas listas. Aceita separação por tabulação, ponto e vírgula ou vírgula.</p>
+    <details class="guia" open>
+      <summary>Orientação: quais arquivos anexar neste passo (são 2, ambos obrigatórios)</summary>
+      <div class="guia-body">
+        <p>Os dois são relatórios gerados no <strong>Questor</strong>. Anexe um de cada vez, na mesma caixa e na ordem que preferir. A etiqueta de status abaixo mostra ✓ para o que já foi carregado e ✗ para o que falta; “Processar” só libera com os dois ✓.</p>
+        <div class="doc"><b>Relatório 1: Relação de Grupos de Clientes e Fornecedores</b> <span class="tag obr">OBRIGATÓRIO</span><br>
+          <strong>Para que serve:</strong> liga cada fornecedor/cliente ao seu <strong>CNPJ</strong> e às suas contas (como fornecedor e como cliente). É a base das <strong>sugestões automáticas</strong>.<br>
+          <strong>Onde gerar:</strong> Questor, relatórios cadastrais do plano de contas, “Grupos de Clientes e Fornecedores”. Exporte/salve em <strong>TXT</strong>.<br>
+          <strong>Como é o arquivo:</strong> texto em colunas fixas, com cabeçalho repetido em cada página e as colunas <em>Código, Nome Fantasia, CNPJ/CPF, Cta.Fornec., Cta.Cliente</em>. Não precisa limpar nada: os cabeçalhos de página são descartados.
+          <div class="ex">Código Nome Fantasia                               CNPJ/CPF            Cta.Fornec.  Cta.Cliente
+    1 NEW INFORMÁTICA JOINVILLE LTDA             07.706.835/0001-00     500.001      100.001</div>
+          <strong>Observação:</strong> este relatório vale para o escritório todo e traz contas de outras empresas. Não tem problema: a ferramenta só usa as contas que existem no Plano de Contas Específico (relatório 2).
+        </div>
+        <div class="doc"><b>Relatório 2: Plano de Contas Específico sem Saldo</b> <span class="tag obr">OBRIGATÓRIO</span><br>
+          <strong>Para que serve:</strong> é o plano de contas <strong>da empresa do cliente</strong>. Garante que só sejam sugeridas contas que existem nessa empresa, permite buscar contas de despesa pelo nome e alimenta a auditoria, que barra conta <strong>sintética</strong> ou inexistente.<br>
+          <strong>Onde gerar:</strong> Questor, relatórios cadastrais do plano de contas, “Plano de Contas Específico” (sem saldo), <strong>com a empresa do cliente selecionada</strong>. Exporte em <strong>CSV</strong>.<br>
+          <strong>Como é o arquivo:</strong> separado por ponto e vírgula, com o nome e o CNPJ da empresa no topo e as colunas <em>Conta, S, Classificação, Apelido Conta</em>. Quando a coluna S tem “S”, a conta é sintética.
+          <div class="ex">"0111  ELETRO MW LTDA";"14/10/2026 15:17 Pág:0001"
+"Conta";"S";"Classificação";"Apelido Conta";
+1;"S";"1     ATIVO";"ATIVO";
+11;;"1.1.01.002.001     BANCO ITAÚ S/A";"ITAU";</div>
+          <div class="aviso">Confira se é a empresa certa: após carregar, o nome dela aparece na etiqueta verde (ex.: “0111 ELETRO MW LTDA”). Plano de outra empresa gera sugestões de contas que o Questor vai rejeitar.</div>
+        </div>
+        <h4>Dicas</h4>
+        <ul>
+          <li>Pode colar o conteúdo na caixa de texto em vez de anexar o arquivo.</li>
+          <li>Se nomes aparecerem com acento quebrado, troque a codificação ao lado do botão e carregue de novo. Os códigos das contas não são afetados.</li>
+          <li>Se aparecer uma tabela de “mapeamento de colunas” em vez da mensagem de relatório reconhecido, o arquivo não é nenhum dos dois relatórios acima: confira o que foi exportado.</li>
+        </ul>
+      </div>
+    </details>
+    <p class="hint">Carregue os <strong>dois</strong> relatórios do Questor, um de cada vez. Sem os dois, o botão Processar não libera.</p>
     <div class="row" style="margin-bottom:10px;">
       <div class="field" style="flex:1;min-width:280px;">
-        <textarea id="planoText" placeholder="ex: 4712;FORNECEDOR XYZ LTDA;12345678000199"></textarea>
+        <textarea id="planoText" placeholder="Ou cole aqui o conteúdo de um dos dois relatórios do Questor..."></textarea>
       </div>
     </div>
     <div class="file-row">
@@ -181,6 +287,7 @@
       </select>
       <button class="btn btn-primary btn-sm" id="btnLoadPlano">Carregar plano de contas</button>
     </div>
+    <div class="summary-bar" id="planoStatus"></div>
     <div class="msg" id="msgPlano"></div>
     <div id="planoMappingArea"></div>
     <div class="preview-wrap" id="planoPreviewWrap" style="display:none;">
@@ -191,6 +298,28 @@
   <!-- STEP 4 -->
   <div class="card">
     <h2><span class="step-num">4</span> Modelo de saída (Questor)</h2>
+    <details class="guia" open>
+      <summary>Orientação: precisa anexar algo neste passo?</summary>
+      <div class="guia-body">
+        <p><strong>Na maioria dos casos, não.</strong> O modelo padrão já vem pronto e é o layout de importação de lançamentos do Questor. <span class="tag opc">OPCIONAL</span></p>
+        <h4>O que o modelo padrão gera</h4>
+        <div class="ex">Data , Débito , Crédito , Valor , Cód. Histórico (fixo 0) , Descrição
+04/05/2026,5181,1013,8.49,0,IOF S/ OPER. CREDITO PJ</div>
+        <ul>
+          <li>Arquivo texto <strong>separado por vírgula</strong>, uma linha por lançamento.</li>
+          <li>Valor com <strong>ponto</strong> nos centavos (8.49) e sem separador de milhar.</li>
+          <li>Código de histórico fixo em <span class="mono">0</span> e a descrição vem do histórico do lançamento do cliente.</li>
+          <li>Codificação <strong>UTF-8</strong> (a que o Questor usa na importação).</li>
+        </ul>
+        <h4>Quando anexar um modelo próprio</h4>
+        <ul>
+          <li>Só se o layout de importação deste cliente no Questor for diferente do acima (outras colunas ou outra ordem).</li>
+          <li>Anexe um <strong>arquivo de exemplo no layout do Questor</strong>: cabeçalho + 1 ou 2 linhas de lançamento já no formato desejado.</li>
+          <li>Depois de carregar, ajuste os seletores para dizer o que vai em cada coluna: Data, Débito, Crédito, Valor, Descrição, valor fixo ou vazio.</li>
+          <li>“Restaurar modelo padrão” volta ao layout acima.</li>
+        </ul>
+      </div>
+    </details>
     <p class="hint">O Questor importa lançamentos separados por vírgula, com os centavos do valor usando ponto (ex: 8.49). Já vem um modelo padrão pronto — só cole/carregue outro exemplo se o layout deste cliente no Questor for diferente.</p>
     <div class="row" style="margin-bottom:10px;">
       <div class="field" style="flex:1;min-width:280px;">
@@ -219,10 +348,33 @@
   <!-- STEP 5 -->
   <div class="card">
     <h2><span class="step-num">5</span> Processar</h2>
+    <details class="guia" open>
+      <summary>Orientação: antes de clicar em Processar</summary>
+      <div class="guia-body">
+        <h4>O que precisa estar pronto</h4>
+        <ol>
+          <li><strong>Passo 1:</strong> código de pelo menos uma conta genérica (Fornecedores ou Clientes Diversos).</li>
+          <li><strong>Passo 2:</strong> TXT de lançamentos do cliente carregado.</li>
+          <li><strong>Passo 3:</strong> os <strong>dois</strong> relatórios do Questor (Grupos de Clientes e Fornecedores + Plano de Contas Específico).</li>
+        </ol>
+        <p>Se faltar algo, a linha em vermelho acima do botão diz exatamente o que é.</p>
+        <div class="doc"><b>Memória de vínculos (memoria_fornecedores.json)</b> <span class="tag opc">OPCIONAL</span><br>
+          <strong>O que é:</strong> arquivo gerado por esta ferramenta, com os vínculos fornecedor → conta que você já confirmou ou corrigiu.<br>
+          <strong>De onde vem:</strong> é baixado automaticamente junto com o TXT do Questor no passo 8 de um processamento anterior. Fica guardado na pasta do cliente.<br>
+          <strong>Quando anexar:</strong> se já processou este cliente antes, importe o .json <u>antes</u> de clicar em Processar. Os fornecedores já conhecidos voltam com confiança Alta e você não corrige de novo.
+        </div>
+        <h4>O que o Processar faz</h4>
+        <ul>
+          <li>Separa os lançamentos que usam a conta genérica (débito = Fornecedores Diversos; crédito = Clientes Diversos; nos estornos, o lado oposto).</li>
+          <li>Procura a conta de cada um nesta ordem: <strong>CNPJ</strong>, depois <strong>memória</strong>, depois <strong>nome parecido</strong>.</li>
+        </ul>
+      </div>
+    </details>
     <p class="hint">Filtra os lançamentos com débito na conta configurada e sugere a conta correta, comparando CNPJ e nome do fornecedor com o plano de contas.</p>
     <div class="callout">
       <strong>A memória de fornecedores/clientes não é salva sozinha.</strong> Ela vale só para esta sessão do navegador. Se você já processou esse mesmo cliente antes e baixou o arquivo de memória, importe-o agora <em>antes</em> de clicar em Processar — assim os vínculos que você já corrigiu no passado voltam como Alta confiança.
     </div>
+    <p class="conta-hint warn" id="reqProcess" style="margin-left:32px;max-width:none;"></p>
     <div class="btn-row">
       <button class="btn btn-primary" id="btnProcess" disabled>Processar e sugerir contas</button>
       <button class="btn btn-ghost btn-sm" id="btnImportMem">Importar memória salva (.json)</button>
@@ -235,6 +387,26 @@
   <!-- STEP 5 -->
   <div class="card" id="resultsCard" style="display:none;">
     <h2><span class="step-num">6</span> Conferência</h2>
+    <details class="guia" open>
+      <summary>Orientação: como revisar (nenhum arquivo)</summary>
+      <div class="guia-body">
+        <h4>Níveis de confiança</h4>
+        <ul>
+          <li><strong>Alta:</strong> achada pelo CNPJ, pela memória, por nome quase idêntico, ou escolhida por você na lista. Vem marcada para aplicar.</li>
+          <li><strong>Média:</strong> achada só por nome parecido. <u>Confira antes de aceitar.</u> Também vem marcada.</li>
+          <li><strong>Sem sugestão:</strong> nada confiável encontrado. Fica sem aplicar e mantém a conta genérica até você escolher uma.</li>
+          <li><strong>Manual:</strong> você digitou o código direto.</li>
+        </ul>
+        <h4>Como corrigir</h4>
+        <ul>
+          <li>No campo da conta, digite parte do <strong>nome</strong> ou o <strong>código</strong> e escolha na lista (ela traz todas as contas analíticas do plano da empresa).</li>
+          <li><strong>Despesa direta</strong> (tarifa, imposto, sem fornecedor): digite o código da conta de despesa. A ferramenta mostra o nome da conta e avisa se ela for sintética ou não existir no plano.</li>
+          <li>Desmarque “Aplicar” para manter a conta genérica naquela linha.</li>
+          <li>Cada correção vira um vínculo na memória e é aplicada às outras linhas do mesmo fornecedor.</li>
+          <li>Use os filtros e os botões do resumo (Alta, Média, Sem sugestão...) para trabalhar por grupo.</li>
+        </ul>
+      </div>
+    </details>
     <p class="hint">Revise as sugestões. Desmarque para manter a conta genérica, ou digite/selecione outra conta do plano — a lista sugere conforme você digita. Para despesas diretas sem fornecedor/cliente (ex: tarifas, impostos), digite direto o código da conta de despesa — não precisa estar na lista.</p>
     <div class="summary-bar" id="summaryBar"></div>
     <div class="filter-bar" id="filterBar">
@@ -264,20 +436,39 @@
     </div>
     <datalist id="dlPlanoForn"></datalist>
     <datalist id="dlPlanoCli"></datalist>
+    <datalist id="dlAudit"></datalist>
   </div>
 
   <!-- STEP 7 -->
   <div class="card" id="auditCard" style="display:none;">
     <h2><span class="step-num">7</span> Auditoria antes de exportar</h2>
-    <p class="hint">O Questor rejeita lançamentos com a mesma conta no débito e no crédito. Esta auditoria varre <strong>todos</strong> os lançamentos do arquivo (não só os que a ferramenta corrigiu), aponta esses conflitos e deixa corrigir ou excluir o lançamento aqui mesmo. O download do TXT fica bloqueado enquanto houver conflito pendente.</p>
+    <details class="guia" open>
+      <summary>Orientação: o que a auditoria confere (nenhum arquivo)</summary>
+      <div class="guia-body">
+        <p>A auditoria usa o <strong>Plano de Contas Específico</strong> do passo 3 e confere <strong>todos</strong> os lançamentos do arquivo, inclusive os que a ferramenta não alterou. Ela aponta o que o Questor rejeitaria na importação:</p>
+        <ul>
+          <li><strong>Débito igual ao crédito.</strong></li>
+          <li><strong>Conta sintética</strong> (agrupadora, como “1 ATIVO”), que não recebe lançamento.</li>
+          <li><strong>Conta que não existe</strong> no plano da empresa.</li>
+          <li><strong>Lançamento sem conta</strong> no débito ou no crédito.</li>
+        </ul>
+        <h4>Como resolver cada linha</h4>
+        <ul>
+          <li>Digite o código correto, ou escolha pelo nome na lista, no campo Débito ou Crédito. A linha sai da lista quando fica correta.</li>
+          <li>Ou marque <strong>Excluir</strong> para o lançamento não ir ao arquivo final.</li>
+          <li>O botão de baixar o TXT fica bloqueado enquanto houver pendência.</li>
+        </ul>
+      </div>
+    </details>
+    <p class="hint">O Questor rejeita lançamentos com a mesma conta no débito e no crédito, com <strong>conta sintética</strong> (agrupadora, como “1 ATIVO”) ou com conta que não existe no plano da empresa. Esta auditoria confere <strong>todos</strong> os lançamentos do arquivo (não só os que a ferramenta corrigiu) com o Plano de Contas Específico, aponta esses problemas e deixa corrigir (digite o código ou escolha pelo nome na lista) ou excluir o lançamento aqui mesmo. O download do TXT fica bloqueado enquanto houver pendência.</p>
     <div class="btn-row">
       <button class="btn btn-primary btn-sm" id="btnRunAudit">Rodar auditoria</button>
       <label style="display:flex;align-items:center;gap:7px;text-transform:none;font-weight:500;color:var(--text);font-size:13px;">
-        <input type="checkbox" class="chk" id="auditMostrarTodos"> Mostrar todos os lançamentos (não só os conflitos)
+        <input type="checkbox" class="chk" id="auditMostrarTodos"> Mostrar todos os lançamentos (não só os com problema)
       </label>
     </div>
     <div class="summary-bar" id="auditSummary"></div>
-    <p class="empty-state" id="auditEmpty" style="display:none;">Nenhum conflito de débito = crédito encontrado. ✓</p>
+    <p class="empty-state" id="auditEmpty" style="display:none;">Nenhum problema encontrado: sem débito = crédito, sem conta sintética e sem conta fora do plano. ✓</p>
     <div class="results-wrap">
       <table id="auditTable"></table>
     </div>
@@ -286,6 +477,23 @@
   <!-- STEP 8 -->
   <div class="card" id="exportCard" style="display:none;">
     <h2><span class="step-num">8</span> Exportar</h2>
+    <details class="guia" open>
+      <summary>Orientação: arquivos gerados e como usar</summary>
+      <div class="guia-body">
+        <h4>O que será baixado</h4>
+        <ul>
+          <li><strong>lancamentos_questor.txt</strong>: o arquivo para <strong>importar no Questor</strong> (vírgula, centavos com ponto, UTF-8).</li>
+          <li><strong>memoria_fornecedores.json</strong>: baixado automaticamente junto, se houver vínculos. <u>Guarde na pasta do cliente</u> e importe no passo 5 do próximo mês.</li>
+          <li><strong>Relatório de conferência (CSV)</strong>: opcional, para arquivar o que foi alterado, linha a linha.</li>
+        </ul>
+        <h4>Antes de importar</h4>
+        <ul>
+          <li>Se o navegador perguntar, permita o download de vários arquivos.</li>
+          <li>Linha de cabeçalho: deixe desmarcada, a menos que a importação do Questor da empresa peça cabeçalho.</li>
+          <li>Mantenha UTF-8, que é o padrão do Questor. Use Windows-1252 apenas se o Questor mostrar acentos trocados.</li>
+        </ul>
+      </div>
+    </details>
     <p class="hint">Gera o TXT no layout de importação do Questor (separado por vírgula, centavos com ponto), já com as contas corrigidas nas linhas aprovadas.</p>
     <div class="row" style="margin-bottom:4px;">
       <label style="display:flex;align-items:center;gap:7px;text-transform:none;font-weight:500;color:var(--text);">
@@ -322,6 +530,7 @@
   const state = {
     lanc: { header:[], rows:[], delim:'\t', mapping:{data:-1,debito:-1,credito:-1,valor:-1,historico:-1,cnpj:-1}, excluidos:{}, auditOverride:{} },
     plano: { header:[], rows:[], delim:'\t', mapping:{codigoForn:-1,codigoCli:-1,descricao:-1,cnpj:-1} },
+    chart: null,   // plano de contas específico da empresa (CSV do Questor): contas analíticas, fornecedores, clientes
     output: { header:[], mapping:{} }, // layout de saída Questor: coluna -> {type, fixedValue}
     memoria: {},   // normalizedVendorName -> {codigo, descricao}
     resultados: [], // processed rows for fornecedores diversos
@@ -371,6 +580,55 @@
   function onlyDigits(s){ return (s||'').toString().replace(/\D/g,''); }
   // remove pontos de milhar (ex: copiado do relatório "500.653") para comparar contas
   function cleanCode(s){ return (s||'').toString().replace(/\./g,'').trim(); }
+
+  // Alguns sistemas de clientes exportam o TXT com o cabeçalho desalinhado das linhas: colunas
+  // vazias a mais no cabeçalho e linhas com quantidade de colunas diferente entre si. Nesse caso
+  // o mapeamento por posição pega a coluna errada (ex: "débito" cai no crédito). Aqui conferimos
+  // se o mapeamento por cabeçalho dá códigos de conta e valor numérico; se não, reancoramos cada
+  // linha na célula de data e reconstruímos as colunas. Devolve null se não precisar (ou não
+  // conseguir) ajustar.
+  function realinharLancamentos(header, rows){
+    const datePat = /^\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4}$/;
+    const codePat = /^[\d.]{1,10}$/;
+    const numPat  = /^-?[\d.,]+$/;
+    const cell = (r,i)=> (i>=0 && r[i]!==undefined && r[i]!==null) ? r[i].toString().trim() : '';
+    const hDeb = guessCol(header,['DEBITO','DEBIT']);
+    const hCre = guessCol(header,['CREDITO','CREDIT']);
+    const hVal = guessCol(header,['VALOR']);
+    const hData = guessCol(header,['DATA']);
+    if(hDeb<0 || hCre<0 || hVal<0) return null;
+
+    const amostra = rows.slice(0,50);
+    const okPorCabecalho = amostra.filter(r =>
+      codePat.test(cell(r,hDeb)) && codePat.test(cell(r,hCre)) && numPat.test(cell(r,hVal))
+    ).length;
+    if(okPorCabecalho/amostra.length >= 0.9) return null;
+
+    let ancoradas = 0;
+    const novas = rows.map(r=>{
+      let di = r.findIndex(c=>datePat.test((c||'').toString().trim()));
+      if(di>=0) ancoradas++; else di = hData>=0 ? hData : 0;
+      let hist='', histIdx=-1;
+      for(let i=di+4;i<r.length;i++){
+        if(/[A-Za-zÀ-ÿ]/.test(cell(r,i))){ hist=cell(r,i); histIdx=i; break; }
+      }
+      let cnpj='';
+      for(let i=(histIdx>=0 ? histIdx+1 : di+4); i<r.length; i++){
+        const c = cell(r,i);
+        if(/^[\d.\/\-\s]+$/.test(c)){
+          const n = c.replace(/\D/g,'');
+          if(n.length===14 || n.length===11){ cnpj=c; break; }
+        }
+      }
+      return [ di>=1?cell(r,0):'', di>=2?cell(r,1):'', cell(r,di), cell(r,di+1), cell(r,di+2), cell(r,di+3), hist, cnpj ];
+    });
+    if(ancoradas < rows.length/2) return null;
+
+    const okNovo = novas.slice(0,50).filter(r => codePat.test(r[3]) && codePat.test(r[4]) && numPat.test(r[5])).length;
+    if(okNovo/Math.min(50,novas.length) < 0.9) return null;
+
+    return { header:['Tipo','Ordem','Data','Débito','Crédito','Valor','Histórico','CNPJ/CPF'], rows:novas };
+  }
   function guessCol(headers, keywords){
     for(let i=0;i<headers.length;i++){
       const h = normalize(headers[i]);
@@ -398,6 +656,19 @@
     a.forEach(w=>{ if(b.has(w)) common++; });
     const jaccard = common / new Set([...a,...b]).size;
     return Math.round(jaccard*70);
+  }
+  // Versão rápida do matchScore: as palavras de cada conta são calculadas uma vez só (item.words)
+  // e as de cada lançamento também. Só aplica a regra de "um nome contém o outro" quando o
+  // trecho tem 5+ caracteres, para não casar com nomes curtíssimos.
+  function scoreItem(vNorm, vWords, item){
+    const d = item.descNorm;
+    if(!vNorm || !d) return 0;
+    if(vNorm === d) return 100;
+    if(Math.min(vNorm.length, d.length) >= 5 && (d.includes(vNorm) || vNorm.includes(d))) return 85;
+    if(vWords.size===0 || item.words.size===0) return 0;
+    let common=0;
+    vWords.forEach(w=>{ if(item.words.has(w)) common++; });
+    return Math.round(common / (vWords.size + item.words.size - common) * 70);
   }
   function formatCurrency(v){
     const n = parseValorBR(v);
@@ -473,6 +744,13 @@
     }
     if(dataRows.length < 1){ showMsg('msgLanc','Não foi possível identificar linhas de lançamento.','err'); return; }
 
+    // corrige cabeçalho desalinhado das linhas (colunas vazias a mais, linhas com nº de colunas variável)
+    let realinhado = false;
+    if(!firstLooksLikeData){
+      const aj = realinharLancamentos(header, dataRows);
+      if(aj){ header = aj.header; dataRows = aj.rows; realinhado = true; }
+    }
+
     state.lanc.delim = delim;
     state.lanc.header = header;
     state.lanc.rows = dataRows;
@@ -485,7 +763,8 @@
       cnpj:     guessCol(header, ['CNPJ','CPF'])
     };
     const avisoSemCabecalho = firstLooksLikeData ? ' Não encontrei linha de cabeçalho no arquivo — mapeie as colunas manualmente abaixo.' : '';
-    showMsg('msgLanc', `${state.lanc.rows.length} lançamentos carregados.${avisoSemCabecalho} Confira o mapeamento de colunas abaixo.`, 'ok');
+    const avisoRealinhado = realinhado ? ' O cabeçalho do arquivo estava desalinhado das linhas (colunas vazias a mais), então reorganizei as colunas automaticamente: Data, Débito, Crédito, Valor, Histórico e CNPJ/CPF.' : '';
+    showMsg('msgLanc', `${state.lanc.rows.length} lançamentos carregados.${avisoRealinhado}${avisoSemCabecalho} Confira o mapeamento de colunas abaixo.`, 'ok');
     renderLancMapping();
     renderPreview('lancPreviewWrap','lancPreviewTable', state.lanc.header, state.lanc.rows);
     updateProcessButton();
@@ -520,9 +799,9 @@
     const wrap = document.getElementById(wrapId);
     const table = document.getElementById(tableId);
     const previewRows = rows.slice(0,5);
-    let html = '<thead><tr>' + header.map(h=>`<th>${h||'—'}</th>`).join('') + '</tr></thead><tbody>';
+    let html = '<thead><tr>' + header.map(h=>`<th>${escHtml(h)||'—'}</th>`).join('') + '</tr></thead><tbody>';
     previewRows.forEach(r=>{
-      html += '<tr>' + header.map((_,i)=>`<td class="mono">${r[i]!==undefined ? r[i] : ''}</td>`).join('') + '</tr>';
+      html += '<tr>' + header.map((_,i)=>`<td class="mono">${r[i]!==undefined ? escHtml(r[i]) : ''}</td>`).join('') + '</tr>';
     });
     html += '</tbody>';
     table.innerHTML = html;
@@ -552,8 +831,132 @@
     return { header: ['Código','Nome Fantasia','CNPJ/CPF','Cta.Fornec.','Cta.Cliente'], rows };
   }
 
+  // ---------- plano de contas específico da empresa (relatório CSV do Questor) ----------
+  // Formato: CSV com ";" e aspas, cabeçalho repetido a cada página (empresa + "Pág:", CNPJ, título,
+  // "Conta";"S";"Classificação";"Apelido Conta" e uma linha de underscores). As linhas de conta
+  // começam com o código numérico; "S" marca conta sintética, vazio é analítica.
+  function escHtml(s){ return (s===undefined||s===null?'':s.toString()).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function palavras(norm){ return new Set((norm||'').split(' ').filter(w=>w.length>2)); }
+  function isPlanoContasCsv(text){ return /"Conta";"S";"Classifica/.test(text); }
+  function splitCsvLine(line, sep){
+    const out=[]; let cur='', q=false;
+    for(let i=0;i<line.length;i++){
+      const ch=line[i];
+      if(ch==='"'){ if(q && line[i+1]==='"'){ cur+='"'; i++; } else q=!q; }
+      else if(ch===sep && !q){ out.push(cur); cur=''; }
+      else cur+=ch;
+    }
+    out.push(cur);
+    return out;
+  }
+  function parseChartCsv(text){
+    let empresa='', cnpj='';
+    const contas=[];
+    text.split(/\r?\n/).forEach(line=>{
+      if(!empresa){ const mh=/^"([^"]*)";"\d{2}\/\d{2}\/\d{4}[^"]*"/.exec(line); if(mh) empresa=mh[1].replace(/\s+/g,' ').trim(); }
+      if(!cnpj){ const mc=/^"CNPJ:\s*([^"]+)"/.exec(line); if(mc) cnpj=mc[1].trim(); }
+      if(!/^\d+;/.test(line)) return;
+      const f=splitCsvLine(line, ';');
+      if(f.length<3) return;
+      const mcls=/^([\d.]+)\s+(.*)$/.exec((f[2]||'').trim());
+      contas.push({
+        codigo: f[0].trim(),
+        sintetica: (f[1]||'').trim().toUpperCase()==='S',
+        cls: mcls ? mcls[1] : '',
+        descricao: (mcls ? mcls[2] : (f[2]||'')).replace(/\s+/g,' ').trim(),
+        apelido: (f[3]||'').trim()
+      });
+    });
+    return { empresa, cnpj, contas };
+  }
+  // Separa as contas analíticas por ramo: fornecedor = abaixo de uma sintética cujo nome começa
+  // com FORNECEDOR; cliente = abaixo de uma sintética que começa com CLIENTE (ex: "Adiantamentos
+  // de clientes" fica de fora). Tudo o mais (bancos, despesas, receitas...) vai para "outras".
+  function indexarChart(chart){
+    const prefForn=[], prefCli=[];
+    chart.contas.forEach(c=>{
+      if(!c.sintetica || !c.cls) return;
+      const dn=normalize(c.descricao);
+      if(dn.startsWith('FORNECEDOR')) prefForn.push(c.cls);
+      else if(dn.startsWith('CLIENTE')) prefCli.push(c.cls);
+    });
+    const abaixo=(cls,ps)=>ps.some(p=>cls===p || cls.startsWith(p+'.'));
+    chart.byCodigo=new Map();
+    chart.analiticas=[]; chart.forn=[]; chart.cli=[];
+    chart.contas.forEach(c=>{
+      chart.byCodigo.set(c.codigo, c);
+      if(c.sintetica) return;
+      const dn=normalize(c.descricao);
+      const item={ codigo:c.codigo, descricao:c.descricao, cls:c.cls, descNorm:dn, words:palavras(dn) };
+      chart.analiticas.push(item);
+      if(abaixo(c.cls,prefForn)) chart.forn.push(item);
+      else if(abaixo(c.cls,prefCli)) chart.cli.push(item);
+    });
+    chart.nOutras = chart.analiticas.length - chart.forn.length - chart.cli.length;
+    return chart;
+  }
+  function loadChartFromText(text){
+    const chart = parseChartCsv(text);
+    if(chart.contas.length<1){ showMsg('msgPlano','Reconheci o plano de contas, mas não consegui extrair nenhuma conta. Confira se o arquivo não foi cortado.','err'); return; }
+    indexarChart(chart);
+    state.chart = chart;
+    const nome = chart.empresa ? ` — ${chart.empresa}` : '';
+    let msg = `Plano de contas específico reconhecido${nome}: cabeçalhos de página descartados e ${chart.analiticas.length} contas analíticas carregadas (${chart.forn.length} de fornecedores, ${chart.cli.length} de clientes e ${chart.nOutras} outras, como bancos e despesas).`;
+    if(state.plano.rows.length===0) msg += ' Falta carregar o relatório de Grupos de Clientes e Fornecedores (vínculo por CNPJ) para poder processar.';
+    showMsg('msgPlano', msg, 'ok');
+    if(state.plano.rows.length===0) document.getElementById('planoMappingArea').innerHTML='';
+    renderPreview('planoPreviewWrap','planoPreviewTable', ['Conta','Classificação','Descrição','Apelido'],
+      chart.contas.filter(c=>!c.sintetica).slice(0,5).map(c=>[c.codigo,c.cls,c.descricao,c.apelido]));
+    updatePlanoStatus();
+    atualizarSugestoesContasGenericas();
+    updateProcessButton();
+  }
+  function updatePlanoStatus(){
+    const el=document.getElementById('planoStatus');
+    if(!el) return;
+    const partes=[];
+    if(state.plano.rows.length>0) partes.push(`✓ Cadastro de clientes e fornecedores (CNPJ → conta): ${state.plano.rows.length} registros`);
+    if(state.chart) partes.push(`✓ Plano de contas específico${state.chart.empresa ? ' ('+state.chart.empresa+')' : ''}: ${state.chart.analiticas.length} contas analíticas`);
+    if(state.plano.rows.length===0) partes.push('✗ falta: Grupos de Clientes e Fornecedores (TXT)');
+    if(!state.chart) partes.push('✗ falta: Plano de Contas Específico (CSV)');
+    el.innerHTML = partes.map(p=>`<span class="mem-badge${p.startsWith('✗')?' empty':''}">${escHtml(p)}</span>`).join(' ');
+  }
+  // Mostra, embaixo de cada campo do passo 1, o nome da conta digitada e — quando o campo está
+  // vazio — as contas "... DIVERSOS" do plano como atalhos clicáveis (há mais de uma de cada tipo).
+  function atualizarSugestoesContasGenericas(){
+    const defs=[
+      {inputId:'contaGenericaForn', hintId:'hintContaForn', nome:'FORNECEDORES DIVERSOS', lista:()=>state.chart.forn},
+      {inputId:'contaGenericaCli',  hintId:'hintContaCli',  nome:'CLIENTES DIVERSOS',     lista:()=>state.chart.cli}
+    ];
+    defs.forEach(def=>{
+      const input=document.getElementById(def.inputId), hint=document.getElementById(def.hintId);
+      if(!hint) return;
+      hint.className='conta-hint'; hint.innerHTML='';
+      if(!state.chart) return;
+      const code=cleanCode(input.value);
+      if(code){
+        const c=state.chart.byCodigo.get(code);
+        if(!c){ hint.className='conta-hint warn'; hint.textContent='⚠ essa conta não consta no plano carregado'; }
+        else hint.textContent='→ '+c.descricao+(c.sintetica?' (conta sintética — não recebe lançamento)':'');
+        return;
+      }
+      const achadas=def.lista().filter(a=>a.descNorm===def.nome);
+      if(achadas.length===0) return;
+      hint.appendChild(document.createTextNode('Sugestões do plano: '));
+      achadas.forEach((a,i)=>{
+        const btn=document.createElement('a');
+        btn.href='#'; btn.textContent=`${a.codigo} (${a.cls})`;
+        btn.addEventListener('click', e=>{ e.preventDefault(); input.value=a.codigo; atualizarSugestoesContasGenericas(); updateProcessButton(); });
+        if(i>0) hint.appendChild(document.createTextNode(' · '));
+        hint.appendChild(btn);
+      });
+    });
+  }
+
   function loadPlanoFromText(text){
     if(!text || !text.trim()){ showMsg('msgPlano','Cole o plano de contas ou selecione um arquivo antes de carregar.','err'); return; }
+
+    if(isPlanoContasCsv(text)){ loadChartFromText(text); return; }
 
     if(isQuestorPlanoReport(text)){
       const { header, rows } = parseQuestorPlanoReport(text);
@@ -562,9 +965,10 @@
       state.plano.header = header;
       state.plano.rows = rows;
       state.plano.mapping = { descricao:1, cnpj:2, codigoForn:3, codigoCli:4 };
-      showMsg('msgPlano', `Relatório de Grupos de Clientes e Fornecedores do Questor reconhecido: cabeçalhos repetidos de página foram descartados automaticamente e ${rows.length} conta(s) foram carregadas — cada uma já com o código de Fornecedor e de Cliente.`, 'ok');
+      showMsg('msgPlano', `Relatório de Grupos de Clientes e Fornecedores do Questor reconhecido: cabeçalhos repetidos de página foram descartados automaticamente e ${rows.length} conta(s) foram carregadas — cada uma já com o código de Fornecedor e de Cliente.` + (state.chart ? '' : ' Falta carregar o Plano de Contas Específico da empresa para poder processar.'), 'ok');
       renderPlanoMapping();
       renderPreview('planoPreviewWrap','planoPreviewTable', header, rows);
+      updatePlanoStatus();
       updateProcessButton();
       return;
     }
@@ -594,6 +998,7 @@
     showMsg('msgPlano', `${state.plano.rows.length} contas carregadas. Confira o mapeamento de colunas abaixo.`, 'ok');
     renderPlanoMapping();
     renderPreview('planoPreviewWrap','planoPreviewTable', state.plano.header, state.plano.rows);
+    updatePlanoStatus();
     updateProcessButton();
   }
   function renderPlanoMapping(){
@@ -704,9 +1109,19 @@
     const contaOk = document.getElementById('contaGenericaForn').value.trim().length>0
                  || document.getElementById('contaGenericaCli').value.trim().length>0;
     const lancOk = state.lanc.rows.length>0 && state.lanc.mapping.debito>=0 && state.lanc.mapping.historico>=0;
-    const planoOk = state.plano.rows.length>0 && state.plano.mapping.descricao>=0
+    const grupoOk = state.plano.rows.length>0 && state.plano.mapping.descricao>=0
                  && (state.plano.mapping.codigoForn>=0 || state.plano.mapping.codigoCli>=0);
-    document.getElementById('btnProcess').disabled = !(contaOk && lancOk && planoOk);
+    // os dois relatórios do Questor são obrigatórios: o de Grupos sugere pelo CNPJ/nome e o Plano de
+    // Contas Específico garante que a conta existe na empresa e que não é sintética.
+    const chartOk = !!state.chart;
+    document.getElementById('btnProcess').disabled = !(contaOk && lancOk && grupoOk && chartOk);
+    const falta = [];
+    if(!contaOk) falta.push('a conta genérica (passo 1)');
+    if(!lancOk) falta.push('os lançamentos do cliente (passo 2)');
+    if(!grupoOk) falta.push('o relatório de Grupos de Clientes e Fornecedores (passo 3)');
+    if(!chartOk) falta.push('o Plano de Contas Específico (passo 3)');
+    const req = document.getElementById('reqProcess');
+    if(req) req.textContent = falta.length ? 'Para processar, falta carregar: ' + falta.join('; ') + '.' : '';
   }
 
   // ---------- STEP 5: processar ----------
@@ -716,16 +1131,33 @@
     const contaCli  = cleanCode(document.getElementById('contaGenericaCli').value);
     const m = state.lanc.mapping, pm = state.plano.mapping;
 
-    const buildLista = (colIdx) => colIdx<0 ? [] : state.plano.rows
-      .filter(r => (r[colIdx]||'').toString().trim()!=='')
-      .map(r=>({
-        codigo: r[colIdx],
-        descricao: r[pm.descricao] || '',
-        descNorm: normalize(r[pm.descricao] || ''),
-        cnpjDigits: pm.cnpj>=0 ? onlyDigits(r[pm.cnpj]) : ''
-      }));
-    const planoForn = buildLista(pm.codigoForn);
-    const planoCli  = buildLista(pm.codigoCli);
+    // Base de sugestão por papel: mapa CNPJ -> conta (relatório de Grupos) e lista de nomes para o
+    // match por nome. Com o plano de contas específico carregado, só entram contas que existem
+    // nele: o relatório de Grupos vale para o escritório todo e traz códigos de outras empresas,
+    // que o Questor rejeitaria na importação.
+    const chart = state.chart;
+    const grupoOk = state.plano.rows.length>0 && pm.descricao>=0;
+    let ignorados = 0, totalCodigos = 0;
+    const baseDe = (colIdx, listaChart) => {
+      const byCnpj = new Map(), itensGrupo = [];
+      if(grupoOk && colIdx>=0){
+        state.plano.rows.forEach(r=>{
+          const codigo = (r[colIdx]||'').toString().trim();
+          if(!codigo) return;
+          totalCodigos++;
+          if(chart && !chart.byCodigo.has(codigo)){ ignorados++; return; }
+          const descricao = r[pm.descricao] || '';
+          const dn = normalize(descricao);
+          const item = { codigo, descricao, descNorm:dn, words:palavras(dn) };
+          itensGrupo.push(item);
+          const cn = pm.cnpj>=0 ? onlyDigits(r[pm.cnpj]) : '';
+          if(cn.length>=11 && !/^0+$/.test(cn) && !byCnpj.has(cn)) byCnpj.set(cn, item);
+        });
+      }
+      return { byCnpj, nomes: chart ? listaChart : itensGrupo };
+    };
+    const baseForn = baseDe(pm.codigoForn, chart ? chart.forn : null);
+    const baseCli  = baseDe(pm.codigoCli,  chart ? chart.cli  : null);
 
     // Para cada lançamento, identifica se a conta genérica de fornecedor ou de cliente
     // aparece no débito ou no crédito. O lado normal é fornecedor=débito / cliente=crédito;
@@ -757,14 +1189,15 @@
       const vendor = extractVendor(historico);
       const vendorNorm = normalize(vendor);
       const cnpjDigits = m.cnpj>=0 ? onlyDigits(o.raw[m.cnpj]) : '';
-      const planoNorm = o.papel==='cliente' ? planoCli : planoForn;
+      const base = o.papel==='cliente' ? baseCli : baseForn;
+      const vendorWords = palavras(vendorNorm);
       const memKey = o.papel + '|' + vendorNorm;
 
       let candidate = null;
 
       // 1) CNPJ
       if(cnpjDigits.length>=11){
-        const hit = planoNorm.find(p=>p.cnpjDigits && p.cnpjDigits===cnpjDigits);
+        const hit = base.byCnpj.get(cnpjDigits);
         if(hit) candidate = {codigo:hit.codigo, descricao:hit.descricao, score:100, fonte:'CNPJ'};
       }
       // 2) memória de sessão (escopada por papel, já que o mesmo CNPJ pode ter conta diferente como cliente e como fornecedor)
@@ -774,8 +1207,8 @@
       // 3) fuzzy por nome
       if(!candidate){
         let best=null, bestScore=0;
-        planoNorm.forEach(p=>{
-          const s = matchScore(vendorNorm, p.descNorm);
+        base.nomes.forEach(p=>{
+          const s = scoreItem(vendorNorm, vendorWords, p);
           if(s>bestScore){ bestScore=s; best=p; }
         });
         if(best && bestScore>=40){
@@ -802,21 +1235,35 @@
       };
     });
 
-    buildDatalist(planoForn, planoCli);
+    buildDatalist(baseForn, baseCli);
     syncFiltroInputs();
     renderResults();
     const nForn = state.resultados.filter(r=>r.papel==='fornecedor').length;
     const nCli = state.resultados.filter(r=>r.papel==='cliente').length;
-    showMsg('msgProcess', `Processado: ${nForn} lançamento(s) de Fornecedores e ${nCli} de Clientes.`, 'ok');
+    let msgFim = `Processado: ${nForn} lançamento(s) de Fornecedores e ${nCli} de Clientes.`;
+    if(chart && grupoOk) msgFim += ` Do relatório de Grupos, só foram usados os códigos que existem no plano de contas desta empresa: ${(totalCodigos-ignorados).toLocaleString('pt-BR')} de ${totalCodigos.toLocaleString('pt-BR')}.`;
+    if(!chart) msgFim += ' Dica: carregue também o plano de contas específico da empresa — ele garante que só sejam sugeridas contas que existem no Questor e permite buscar contas de despesa pelo nome.';
+    showMsg('msgProcess', msgFim, 'ok');
     document.getElementById('resultsCard').style.display='block';
     document.getElementById('auditCard').style.display='block';
     document.getElementById('exportCard').style.display='block';
     runAuditoria();
   }
 
-  function buildDatalist(planoForn, planoCli){
-    document.getElementById('dlPlanoForn').innerHTML = planoForn.map(p=>`<option value="${p.codigo} — ${p.descricao}">`).join('');
-    document.getElementById('dlPlanoCli').innerHTML = planoCli.map(p=>`<option value="${p.codigo} — ${p.descricao}">`).join('');
+  // Com o plano específico carregado, a busca da Conferência oferece TODAS as contas analíticas da
+  // empresa (fornecedor, cliente, despesa, banco...), para achar também contas de despesa direta
+  // pelo nome. O rótulo mostra a classificação contábil. Sem ele, só as contas do relatório de Grupos.
+  function buildDatalist(baseForn, baseCli){
+    const opt = a => `<option value="${escHtml(a.codigo+' — '+a.descricao)}"${a.cls ? ` label="${escHtml(a.cls)}"` : ''}></option>`;
+    if(state.chart){
+      const html = state.chart.analiticas.map(opt).join('');
+      document.getElementById('dlPlanoForn').innerHTML = html;
+      document.getElementById('dlPlanoCli').innerHTML = html;
+      document.getElementById('dlAudit').innerHTML = html;
+    } else {
+      document.getElementById('dlPlanoForn').innerHTML = baseForn.nomes.map(opt).join('');
+      document.getElementById('dlPlanoCli').innerHTML = baseCli.nomes.map(opt).join('');
+    }
   }
 
   function badgeFor(conf){
@@ -872,7 +1319,7 @@
         <td>
           <div class="diff">
             <span class="old">${r.contaAtual}</span><span class="arrow">→</span>
-            <input type="text" class="chosen-input" data-role="chosen" list="${dlId}" value="${chosenDisplay}" placeholder="Selecionar conta ou digitar cód. de despesa...">
+            <input type="text" class="chosen-input" data-role="chosen" list="${dlId}" value="${escHtml(chosenDisplay)}" placeholder="Selecionar conta ou digitar cód. de despesa...">
           </div>
         </td>
         <td><span class="badge ${badgeClass}" data-role="badge">${badgeLabel}</span></td>
@@ -915,7 +1362,15 @@
         } else {
           // código digitado direto — ex: conta de despesa para lançamento sem fornecedor/cliente
           codigo = val;
-          descricao = '(informado manualmente)';
+          if(state.chart){
+            // com o plano carregado, mostra o nome da conta digitada e avisa se ela não existe
+            const cx = state.chart.byCodigo.get(cleanCode(val));
+            if(!cx) descricao = '(código não consta no plano carregado)';
+            else if(cx.sintetica) descricao = cx.descricao + ' (conta sintética — não recebe lançamento)';
+            else descricao = cx.descricao;
+          } else {
+            descricao = '(informado manualmente)';
+          }
           confidence = 'manual';
         }
         r.chosenCodigo = codigo;
@@ -1006,6 +1461,29 @@
     return !!debito && !!credito && cleanCode(debito)===cleanCode(credito);
   }
 
+  // situação de uma conta digitada num dos lados do lançamento, conferida com o plano específico:
+  // 'ok' | 'vazia' | 'inexistente' (não consta no plano) | 'sintetica' (agrupadora, não recebe lançamento)
+  function statusConta(valor){
+    const cod = cleanCode(valor);
+    if(!cod) return {st:'vazia'};
+    if(!state.chart) return {st:'ok'};
+    const c = state.chart.byCodigo.get(cod);
+    if(!c) return {st:'inexistente'};
+    if(c.sintetica) return {st:'sintetica', conta:c};
+    return {st:'ok', conta:c};
+  }
+  // tudo que o Questor rejeitaria numa linha: débito = crédito, conta sintética, conta fora do plano ou vazia
+  function problemasLinha(debito, credito){
+    const d = statusConta(debito), c = statusConta(credito);
+    return { conflito: isConflito(debito, credito), d, c, ok: !isConflito(debito, credito) && d.st==='ok' && c.st==='ok' };
+  }
+  function textoProblemaLado(rotulo, s){
+    if(s.st==='vazia') return `${rotulo}: sem conta`;
+    if(s.st==='inexistente') return `${rotulo}: conta não consta no plano`;
+    if(s.st==='sintetica') return `${rotulo}: conta SINTÉTICA (${s.conta.descricao})`;
+    return '';
+  }
+
   function runAuditoria(){
     renderAuditoria();
   }
@@ -1014,20 +1492,27 @@
     const correcoes = buildCorrecoesFromResultados();
     const mostrarTodos = document.getElementById('auditMostrarTodos').checked;
 
-    let nConflitos = 0, nExcluidos = 0;
-    const idxConflitos = [];
+    let nConflitos = 0, nSinteticas = 0, nInexistentes = 0, nVazias = 0, nExcluidos = 0;
+    const idxProblemas = [];
     state.lanc.rows.forEach((raw, idx)=>{
       if(state.lanc.excluidos[idx]){ nExcluidos++; return; }
       const {debito, credito} = finalDebitoCredito(idx, raw, correcoes);
-      if(isConflito(debito, credito)){ nConflitos++; idxConflitos.push(idx); }
+      const p = problemasLinha(debito, credito);
+      if(p.ok) return;
+      idxProblemas.push(idx);
+      if(p.conflito) nConflitos++;
+      if(p.d.st==='sintetica' || p.c.st==='sintetica') nSinteticas++;
+      if(p.d.st==='inexistente' || p.c.st==='inexistente') nInexistentes++;
+      if(p.d.st==='vazia' || p.c.st==='vazia') nVazias++;
     });
 
-    document.getElementById('auditSummary').innerHTML = `
-      <div class="pill ${nConflitos>0?'pill-bad':'pill-ok'}">${nConflitos>0 ? nConflitos+' com débito = crédito' : 'Nenhum conflito encontrado ✓'}</div>
-      <div class="pill pill-total">${nExcluidos} excluído(s) do arquivo final</div>
-    `;
+    const pill = (n, txt) => n>0 ? `<div class="pill pill-bad">${n} ${txt}</div>` : '';
+    document.getElementById('auditSummary').innerHTML = (idxProblemas.length===0
+      ? `<div class="pill pill-ok">Nenhum problema encontrado ✓</div>`
+      : pill(nConflitos,'com débito = crédito') + pill(nSinteticas,'com conta sintética') + pill(nInexistentes,'com conta fora do plano') + pill(nVazias,'sem conta'))
+      + `<div class="pill pill-total">${nExcluidos} excluído(s) do arquivo final</div>`;
 
-    const idxList = mostrarTodos ? state.lanc.rows.map((_,i)=>i) : idxConflitos;
+    const idxList = mostrarTodos ? state.lanc.rows.map((_,i)=>i) : idxProblemas;
     const table = document.getElementById('auditTable');
     const emptyMsg = document.getElementById('auditEmpty');
 
@@ -1039,19 +1524,25 @@
     emptyMsg.style.display = 'none';
 
     const m = state.lanc.mapping;
-    let html = '<thead><tr><th>Excluir</th><th>Data</th><th>Débito</th><th>Crédito</th><th>Valor</th><th>Histórico</th></tr></thead><tbody>';
+    let html = '<thead><tr><th>Excluir</th><th>Data</th><th>Débito</th><th>Crédito</th><th>Valor</th><th>Histórico</th><th>Problema</th></tr></thead><tbody>';
     idxList.forEach(idx=>{
       const raw = state.lanc.rows[idx];
       const {debito, credito} = finalDebitoCredito(idx, raw, correcoes);
-      const conflito = isConflito(debito, credito);
+      const p = problemasLinha(debito, credito);
       const excluido = !!state.lanc.excluidos[idx];
-      html += `<tr data-idx="${idx}" class="${conflito?'audit-conflict':''} ${excluido?'audit-excluded':''}">
+      const probs = [];
+      if(p.conflito) probs.push('débito = crédito');
+      [textoProblemaLado('Débito', p.d), textoProblemaLado('Crédito', p.c)].forEach(t=>{ if(t) probs.push(t); });
+      const badD = p.conflito || p.d.st!=='ok', badC = p.conflito || p.c.st!=='ok';
+      const nomeConta = s => s.conta ? ` title="${escHtml(s.conta.descricao)}"` : '';
+      html += `<tr data-idx="${idx}" class="${!p.ok?'audit-conflict':''} ${excluido?'audit-excluded':''}">
         <td><input type="checkbox" class="chk" data-role="excluir" ${excluido?'checked':''}></td>
-        <td class="mono">${m.data>=0 ? (raw[m.data]||'') : ''}</td>
-        <td><input type="text" class="mono audit-input" data-role="debito" value="${debito}" ${excluido?'disabled':''}></td>
-        <td><input type="text" class="mono audit-input" data-role="credito" value="${credito}" ${excluido?'disabled':''}></td>
+        <td class="mono">${escHtml(m.data>=0 ? (raw[m.data]||'') : '')}</td>
+        <td><input type="text" class="mono audit-input${badD?' audit-bad':''}" data-role="debito" list="dlAudit" value="${escHtml(debito)}"${nomeConta(p.d)} ${excluido?'disabled':''}></td>
+        <td><input type="text" class="mono audit-input${badC?' audit-bad':''}" data-role="credito" list="dlAudit" value="${escHtml(credito)}"${nomeConta(p.c)} ${excluido?'disabled':''}></td>
         <td class="mono">${m.valor>=0 ? formatCurrency(raw[m.valor]) : ''}</td>
-        <td class="hist-cell">${m.historico>=0 ? (raw[m.historico]||'') : ''}</td>
+        <td class="hist-cell">${escHtml(m.historico>=0 ? (raw[m.historico]||'') : '')}</td>
+        <td class="audit-prob">${excluido ? '' : escHtml(probs.join(' · '))}</td>
       </tr>`;
     });
     html += '</tbody>';
@@ -1062,7 +1553,11 @@
         const idx = parseInt(e.target.closest('tr').dataset.idx,10);
         const role = e.target.dataset.role;
         if(!state.lanc.auditOverride[idx]) state.lanc.auditOverride[idx] = {};
-        state.lanc.auditOverride[idx][role] = e.target.value.trim();
+        // se escolheu da lista ("290 — ADIANTAMENTOS ..."), guarda só o código
+        let val = e.target.value.trim();
+        const sep = val.indexOf(' — ');
+        if(sep>0) val = val.slice(0, sep).trim();
+        state.lanc.auditOverride[idx][role] = val;
         renderAuditoria();
       });
     });
@@ -1089,11 +1584,11 @@
     const idxsToExport = state.lanc.rows.map((_,i)=>i).filter(i=>!state.lanc.excluidos[i]);
     const conflitantes = idxsToExport.filter(idx=>{
       const {debito, credito} = finalDebitoCredito(idx, state.lanc.rows[idx], correcoes);
-      return isConflito(debito, credito);
+      return !problemasLinha(debito, credito).ok;
     });
     if(conflitantes.length>0){
       renderAuditoria();
-      showMsg('msgExport', `Exportação bloqueada: ${conflitantes.length} lançamento(s) ainda têm débito = crédito. Corrija ou exclua no passo 7 (Auditoria) antes de gerar o arquivo.`, 'err');
+      showMsg('msgExport', `Exportação bloqueada: ${conflitantes.length} lançamento(s) com problema (débito = crédito, conta sintética, conta fora do plano ou sem conta). Corrija ou exclua no passo 7 (Auditoria) antes de gerar o arquivo.`, 'err');
       return;
     }
 
@@ -1235,8 +1730,8 @@
     showMsg('msgOutput','Modelo padrão restaurado.','ok');
   });
 
-  document.getElementById('contaGenericaForn').addEventListener('input', updateProcessButton);
-  document.getElementById('contaGenericaCli').addEventListener('input', updateProcessButton);
+  document.getElementById('contaGenericaForn').addEventListener('input', ()=>{ atualizarSugestoesContasGenericas(); updateProcessButton(); });
+  document.getElementById('contaGenericaCli').addEventListener('input', ()=>{ atualizarSugestoesContasGenericas(); updateProcessButton(); });
   document.getElementById('btnProcess').addEventListener('click', process);
 
   document.getElementById('btnRunAudit').addEventListener('click', runAuditoria);
@@ -1280,6 +1775,8 @@
   initDefaultOutput();
   renderOutputMapping();
   updateMemBadges();
+  updatePlanoStatus();
+  updateProcessButton();
 
 })();
 </script>
